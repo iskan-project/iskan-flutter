@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ui_app/screens/app/tab_screens/info_screen.dart';
-import 'package:ui_app/screens/app/tab_screens/questions_screen.dart';
+import 'package:iskan_project/screens/app/tab_screens/info_screen.dart';
+import 'package:iskan_project/screens/app/tab_screens/questions_screen.dart';
 class FaqsScreen extends StatefulWidget {
   const FaqsScreen({super.key});
 

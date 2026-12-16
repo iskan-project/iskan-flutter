@@ -1,4 +1,4 @@
-package com.example.ui_app
+package com.example.iskan_project
 
 import io.flutter.embedding.android.FlutterActivity
 

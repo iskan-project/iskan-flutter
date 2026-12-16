@@ -1,6 +1,6 @@
 {
-    "name": "ui_app",
-    "short_name": "ui_app",
+    "name": "iskan_project",
+    "short_name": "iskan_project",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

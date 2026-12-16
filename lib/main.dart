@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:ui_app/auth/register_screen.dart';
-import 'package:ui_app/screens/app/app_info_screen.dart';
-import 'package:ui_app/screens/app/faqs_screen.dart';
-import 'package:ui_app/screens/app/home_screen.dart';
-import 'package:ui_app/screens/app/main_screen.dart';
-import 'package:ui_app/screens/launch_screen.dart';
-import 'package:ui_app/screens/out_bording_screen.dart';
+import 'package:iskan_project/auth/register_screen.dart';
+import 'package:iskan_project/screens/app/app_info_screen.dart';
+import 'package:iskan_project/screens/app/faqs_screen.dart';
+import 'package:iskan_project/screens/app/home_screen.dart';
+import 'package:iskan_project/screens/app/main_screen.dart';
+import 'package:iskan_project/screens/launch_screen.dart';
+import 'package:iskan_project/screens/out_bording_screen.dart';
 
 import 'auth/login_screen.dart';
-import 'package:ui_app/screens/app/categories_screen.dart';
+import 'package:iskan_project/screens/app/categories_screen.dart';
 void main() {
   runApp(const MyApp());
 }

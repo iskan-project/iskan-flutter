@@ -1,4 +1,4 @@
-# ui_app
+# iskan_project
 
 A new Flutter project.
 

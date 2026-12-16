@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:ui_app/models/bn_screen.dart';
-import 'package:ui_app/screens/app/categories_screen.dart';
-import 'package:ui_app/screens/app/home_screen.dart';
-import 'package:ui_app/screens/app/profile_screen.dart';
-import 'package:ui_app/screens/app/settings_screen.dart';
+import 'package:iskan_project/models/bn_screen.dart';
+import 'package:iskan_project/screens/app/categories_screen.dart';
+import 'package:iskan_project/screens/app/home_screen.dart';
+import 'package:iskan_project/screens/app/profile_screen.dart';
+import 'package:iskan_project/screens/app/settings_screen.dart';
 
 import '../../widgets/store_app_bar.dart';
 

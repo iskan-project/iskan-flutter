@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ui_app/models/address.dart';
+import 'package:iskan_project/models/address.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

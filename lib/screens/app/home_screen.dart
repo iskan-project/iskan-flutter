@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ui_app/screens/app/categories_screen.dart';
+import 'package:iskan_project/screens/app/categories_screen.dart';
 
 import '../../widgets/store_app_bar.dart';
 class HomeScreen extends StatefulWidget {
