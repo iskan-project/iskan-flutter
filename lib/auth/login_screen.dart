@@ -1,7 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:iskan_project/auth/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -13,18 +17,19 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _gmailError;
   String? _passError;
 
-
-
   @override
   void initState() {
     super.initState();
     _gmailText = TextEditingController();
     _passText = TextEditingController();
-    _tabGestureRecognizer = TapGestureRecognizer()..onTap =navigateToRegisterScreen ;
+    _tabGestureRecognizer = TapGestureRecognizer()
+      ..onTap = navigateToRegisterScreen;
   }
-  void navigateToRegisterScreen(){
-    Navigator.pushNamed(context, "/register_screen");
+
+  void navigateToRegisterScreen() {
+    Navigator.pushNamed(context, '/register_screen');
   }
+
   @override
   void dispose() {
     _passText.dispose();
@@ -35,10 +40,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text(
+        title: const Text(
           'LOGIN',
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
@@ -46,173 +53,191 @@ class _LoginScreenState extends State<LoginScreen> {
         centerTitle: true,
         backgroundColor: Colors.white,
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 30),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("Welcome Back - ", style: TextStyle(fontSize: 26)),
-            Text(
-              " Enter your email and passwrd ",
-              style: TextStyle(fontSize: 14),
-            ),
-            SizedBox(height: 11),
-            // ========== EMAIL FIELD ==========
-            TextField(
-              controller: _gmailText,
-              keyboardType: TextInputType.emailAddress,
-              maxLength: 100,
-              minLines: 1,
-              maxLines: 3,
-              // 🔧 مسح الخطأ عند كتابة النص
-              onChanged: (String value) {
-                if (value.isNotEmpty && _gmailError != null) {
-                  setState(() {
-                    _gmailError = null;
-                  });
-                }
-                print("value =$value");
-              },
-              decoration: InputDecoration(
-                errorText: _gmailError,
-                hintText: "Email",
-                prefixIcon: Icon(Icons.email),
-                suffix: Icon(Icons.check, color: Colors.blue, size: 28),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: Colors.red,
-                    width: 1,
-                    style: BorderStyle.solid,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: Colors.blue,
-                    width: 2,
-                    style: BorderStyle.solid,
-                  ),
-                ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Welcome Back - ', style: TextStyle(fontSize: 26)),
+              const Text(
+                'Enter your email and password',
+                style: TextStyle(fontSize: 14),
               ),
-            ),
-            SizedBox(height: 11),
-            // ========== PASSWORD FIELD ==========
-            TextField(
-              controller: _passText,
-              obscureText: true,
-              obscuringCharacter: '*',
-              // 🔧 مسح الخطأ عند كتابة النص
-              onChanged: (String value) {
-                if (value.isNotEmpty && _passError != null) {
-                  setState(() {
-                    _passError = null;
-                  });
-                }
-              },
-              decoration: InputDecoration(
-                errorText: _passError,
-                hintText: "PassWord",
-                prefixIcon: Icon(Icons.lock),
-                suffix: Icon(Icons.check, color: Colors.blue, size: 28),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: Colors.red,
-                    width: 1,
-                    style: BorderStyle.solid,
+              const SizedBox(height: 11),
+              // ========== EMAIL FIELD ==========
+              TextField(
+                controller: _gmailText,
+                keyboardType: TextInputType.emailAddress,
+                maxLength: 100,
+                minLines: 1,
+                maxLines: 3,
+                onChanged: (String value) {
+                  if (value.isNotEmpty && _gmailError != null) {
+                    setState(() {
+                      _gmailError = null;
+                    });
+                  }
+                },
+                decoration: InputDecoration(
+                  errorText: _gmailError,
+                  hintText: 'Email',
+                  prefixIcon: const Icon(Icons.email),
+                  suffix: const Icon(Icons.check, color: Colors.blue, size: 28),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: Colors.red,
+                      width: 1,
+                      style: BorderStyle.solid,
+                    ),
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: Colors.blue,
-                    width: 2,
-                    style: BorderStyle.solid,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: Colors.blue,
+                      width: 2,
+                      style: BorderStyle.solid,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  performLogin();
-                });
-
-              },
-              child: Text(
-                "Login",
-                style: TextStyle(color: Colors.white, fontSize: 26),
-              ),
-              style: ElevatedButton.styleFrom(
-                minimumSize: Size(double.infinity, 50),
-                backgroundColor: Colors.blue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+              const SizedBox(height: 11),
+              // ========== PASSWORD FIELD ==========
+              TextField(
+                controller: _passText,
+                obscureText: true,
+                obscuringCharacter: '*',
+                onChanged: (String value) {
+                  if (value.isNotEmpty && _passError != null) {
+                    setState(() {
+                      _passError = null;
+                    });
+                  }
+                },
+                decoration: InputDecoration(
+                  errorText: _passError,
+                  hintText: 'PassWord',
+                  prefixIcon: const Icon(Icons.lock),
+                  suffix: const Icon(Icons.check, color: Colors.blue, size: 28),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: Colors.red,
+                      width: 1,
+                      style: BorderStyle.solid,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: Colors.blue,
+                      width: 2,
+                      style: BorderStyle.solid,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            SizedBox(height: 10,),
-            Center(
-              child: RichText(text: TextSpan(
-                text: 'Don,t have an account',
-                style: TextStyle(color: Colors.black26),
-                children:<InlineSpan>[
-
-                  TextSpan(text: '  '),
-                  TextSpan(recognizer: _tabGestureRecognizer,text: 'Start new',style: TextStyle(color: Colors.blue),)
-                ]
-
-              )),
-            )
-
-          ],
+              const SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: auth.isLoading ? null : performLogin,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 50),
+                  backgroundColor: Colors.blue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                child: auth.isLoading
+                    ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2.5,
+                  ),
+                )
+                    : const Text(
+                  'Login',
+                  style: TextStyle(color: Colors.white, fontSize: 26),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: RichText(
+                  text: TextSpan(
+                    text: "Don't have an account",
+                    style: const TextStyle(color: Colors.black26),
+                    children: <InlineSpan>[
+                      const TextSpan(text: '  '),
+                      TextSpan(
+                        recognizer: _tabGestureRecognizer,
+                        text: 'Start new',
+                        style: const TextStyle(color: Colors.blue),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   bool checkData() {
-    if (_gmailText.text.isEmpty && _passText.text.isEmpty) {
-      _chechFieldsError();
-      return true;
-    } else {
-      _chechFieldsError();
-      return false;
-    }
-  }
+    final email = _gmailText.text.trim();
+    final password = _passText.text;
 
-  void performLogin() {
-    if (!checkData()) {
-      login();
-    }
-  }
-
-  void _chechFieldsError() {
     setState(() {
-      _gmailError = _gmailText.text.isEmpty ? 'Enter your Gmail' : null;
-      _passError = _passText.text.isEmpty ? 'Enter your password' : null;
+      _gmailError = email.isEmpty
+          ? 'Enter your Gmail'
+          : (!email.contains('@') ? 'Invalid email format' : null);
+      _passError = password.isEmpty ? 'Enter your password' : null;
     });
+
+    return _gmailError == null && _passError == null;
   }
 
-  void login() {
-    showSnackBar();
-    Future.delayed(Duration(seconds: 3),(){
-      Navigator.pushReplacementNamed(context,'/main_screen');
-    });
+  Future<void> performLogin() async {
+    if (!checkData()) return;
+    await login();
   }
-  void showSnackBar(){
+
+  Future<void> login() async {
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.login(
+      email: _gmailText.text.trim(),
+      password: _passText.text,
+    );
+
+    if (!mounted) return;
+
+    if (ok) {
+      showSnackBar('تم تسجيل الدخول بنجاح', Colors.green);
+      await Future.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/main_screen');
+    } else {
+      showSnackBar(
+        auth.errorMessage ?? 'فشل تسجيل الدخول',
+        Colors.red,
+      );
+    }
+  }
+
+  void showSnackBar(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'تم تسجيل الدخول بنجاح',
-          style: TextStyle(fontSize: 16, color: Colors.white),
+          message,
+          style: const TextStyle(fontSize: 16, color: Colors.white),
         ),
-        backgroundColor: Colors.green,
-        duration: Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,  // تطفو فوق الـ content
-        margin: EdgeInsets.all(10),
+        backgroundColor: color,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(10),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),

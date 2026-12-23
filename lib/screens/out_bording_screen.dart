@@ -121,7 +121,7 @@ class _OutBordingScreenState extends State<OutBordingScreen> {
             child: Container(
              margin: EdgeInsets.symmetric(horizontal: 30,vertical: 30),
               child: TextButton.icon(onPressed: (){
-                Navigator.pushReplacementNamed(context, '/login_scree');
+                Navigator.pushReplacementNamed(context, '/login_screen');
               },label: Text("Start Now"),style: ElevatedButton.styleFrom(
                 minimumSize: Size(double.infinity, 50),
                   backgroundColor: Colors.blue,
