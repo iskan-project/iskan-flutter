@@ -26,7 +26,7 @@ class AuthService {
 
   AuthService({DioClient? dioClient, TokenStorage? tokenStorage})
       : _dio = (dioClient ?? DioClient()).dio,
-        _tokenStorage = tokenStorage ?? TokenStorage();
+        _tokenStorage = tokenStorage ?? (dioClient ?? DioClient()).tokenStorage;
 
   Future<AuthResult> register({
     required String fullName,
@@ -37,8 +37,8 @@ class AuthService {
     final res = await _dio.post(
       ApiConstants.register,
       data: {
-        'fullName': fullName,
-        'email': email,
+        'fullName': fullName.trim(),
+        'email': email.trim(),
         'password': password,
         'role': role,
       },
@@ -52,18 +52,25 @@ class AuthService {
   }) async {
     final res = await _dio.post(
       ApiConstants.login,
-      data: {'email': email, 'password': password},
+      data: {
+        'email': email.trim(),
+        'password': password,
+      },
     );
     return _parseAuthResponse(res.data);
   }
 
   Future<AuthResult> loginWithGoogle({
     required String idToken,
-    String role = 'SEEKER',
+    String? role,
   }) async {
+    final payload = <String, dynamic>{'idToken': idToken};
+    if (role != null && role.isNotEmpty) {
+      payload['role'] = role;
+    }
     final res = await _dio.post(
       ApiConstants.googleAuth,
-      data: {'idToken': idToken, 'role': role},
+      data: payload,
     );
     return _parseAuthResponse(res.data);
   }
@@ -73,6 +80,7 @@ class AuthService {
     final res = await _dio.post(
       ApiConstants.refresh,
       data: refreshToken != null ? {'refreshToken': refreshToken} : null,
+      options: Options(extra: {'skipAuth': true, 'skipRefresh': true}),
     );
     return _parseAuthResponse(res.data);
   }
@@ -98,38 +106,58 @@ class AuthService {
     );
   }
 
-
-
-  Future<void> resendVerification(String email) async {
-    await _dio.post(ApiConstants.resendVerification, data: {'email': email});
-    print('VERIFY PAYLOAD: $email'); // اطبع الجسم المرسل قبل الطلب
-
+  Future<String?> resendVerification(String email) async {
+    final res = await _dio.post(
+      ApiConstants.resendVerification,
+      data: {'email': email.trim()},
+    );
+    return _extractMessage(res.data);
   }
 
-  Future<void> forgotPassword(String email) async {
-    await _dio.post(ApiConstants.forgotPassword, data: {'email': email});
+  Future<String?> forgotPassword(String email) async {
+    final res = await _dio.post(
+      ApiConstants.forgotPassword,
+      data: {'email': email.trim()},
+    );
+    return _extractMessage(res.data);
   }
 
+  /// Matches Swagger `ResetPasswordDto`: email, token (6 digits), newPassword (8-128).
   Future<void> resetPassword({
+    required String email,
     required String token,
     required String newPassword,
   }) async {
     await _dio.post(
       ApiConstants.resetPassword,
-      data: {'token': token, 'newPassword': newPassword},
+      data: {
+        'email': email.trim(),
+        'token': token.trim(),
+        'newPassword': newPassword,
+      },
     );
   }
 
   Future<void> logout() async {
     final refreshToken = await _tokenStorage.getRefreshToken();
     try {
-      await _dio.post(
-        ApiConstants.logout,
-        data: refreshToken != null ? {'refreshToken': refreshToken} : null,
-      );
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _dio.post(
+          ApiConstants.logout,
+          data: {'refreshToken': refreshToken},
+        );
+      }
     } finally {
       await _tokenStorage.clearTokens();
     }
+  }
+
+  String? _extractMessage(dynamic raw) {
+    if (raw is Map<String, dynamic>) {
+      final msg = raw['message'];
+      if (msg is String && msg.trim().isNotEmpty) return msg.trim();
+    }
+    return null;
   }
 
   AuthResult _parseAuthResponse(dynamic raw) {

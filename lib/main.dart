@@ -1,23 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
+import 'package:iskan_project/auth/forgot_password_screen.dart';
 import 'package:iskan_project/auth/login_screen.dart';
 import 'package:iskan_project/auth/register_screen.dart';
+import 'package:iskan_project/auth/reset_password_screen.dart';
+import 'package:iskan_project/auth/verify_email_screen.dart';
+import 'package:iskan_project/core/network/app_navigator.dart';
+import 'package:iskan_project/providers/admin_listings_provider.dart';
+import 'package:iskan_project/providers/favorites_provider.dart';
+import 'package:iskan_project/providers/inquiries_provider.dart';
+import 'package:iskan_project/providers/listings_provider.dart';
+import 'package:iskan_project/providers/locations_provider.dart';
+import 'package:iskan_project/providers/owner_listings_provider.dart';
 import 'package:iskan_project/screens/app/app_info_screen.dart';
 import 'package:iskan_project/screens/app/categories_screen.dart';
 import 'package:iskan_project/screens/app/faqs_screen.dart';
 import 'package:iskan_project/screens/app/home_screen.dart';
 import 'package:iskan_project/screens/app/main_screen.dart';
-import 'package:iskan_project/auth/verify_email_screen.dart';
-
 import 'package:iskan_project/screens/launch_screen.dart';
 import 'package:iskan_project/screens/out_bording_screen.dart';
+import 'package:iskan_project/widgets/state_views.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider()..restoreSession(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider()..restoreSession(),
+        ),
+        ChangeNotifierProvider(create: (_) => LocationsProvider()),
+        ChangeNotifierProvider(create: (_) => ListingsProvider()),
+        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        ChangeNotifierProvider(create: (_) => OwnerListingsProvider()),
+        ChangeNotifierProvider(create: (_) => InquiriesProvider()),
+        ChangeNotifierProvider(create: (_) => AdminListingsProvider()),
+      ],
       child: const MyApp(),
     ),
   );
@@ -29,21 +48,28 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'إسكان',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: AppBrand.green),
+        scaffoldBackgroundColor: Colors.grey.shade50,
+      ),
       initialRoute: '/launch_screen',
       routes: {
         '/launch_screen': (context) => const LaunchScreen(),
-        '/out_bording_screen': (context) => OutBordingScreen(),
+        '/out_bording_screen': (context) => OutBoardingScreen(),
         '/login_screen': (context) => const LoginScreen(),
-        '/register_screen': (context) => RegisterScreen(),
-        '/categories_screen': (context) => CategoriesScreen(),
-        '/home_screen': (context) => HomeScreen(),
-        '/main_screen': (context) => MainScreen(),
+        '/register_screen': (context) => const RegisterScreen(),
+        '/verify_email_screen': (context) => const VerifyEmailScreen(),
+        '/forgot_password_screen': (context) => const ForgotPasswordScreen(),
+        '/reset_password_screen': (context) => const ResetPasswordScreen(),
+        '/categories_screen': (context) => const CategoriesScreen(),
+        '/home_screen': (context) => const HomeScreen(),
+        '/main_screen': (context) => const MainScreen(),
         '/faqs_screen': (context) => FaqsScreen(),
         '/app_info_screen': (context) => AppInfoScreen(),
-        '/verify_email_screen': (context) => const VerifyEmailScreen(),
-
       },
     );
   }

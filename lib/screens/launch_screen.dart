@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:iskan_project/auth/auth_provider.dart';
+import 'package:iskan_project/core/constants/app_colors.dart';
+import 'package:iskan_project/screens/out_bording_screen.dart';
+import 'package:iskan_project/widgets/logo_widget.dart';
 
 class LaunchScreen extends StatefulWidget {
   const LaunchScreen({super.key});
@@ -10,50 +13,55 @@ class LaunchScreen extends StatefulWidget {
 }
 
 class _LaunchScreenState extends State<LaunchScreen> {
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
-    _navigateAfterDelay();
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const OutBoardingScreen()),
+      );
+    });
   }
 
-  Future<void> _navigateAfterDelay() async {
-    await Future.delayed(const Duration(seconds: 3));
-    if (!mounted) return;
-
-    final auth = context.read<AuthProvider>();
-
-    // إذا كانت استعادة الجلسة ما زالت جارية، ننتظرها بهدوء قبل التوجيه
-    if (auth.isLoading) {
-      await auth.restoreSession();
-      if (!mounted) return;
-    }
-
-    final targetRoute =
-    auth.isAuthenticated ? '/main_screen' : '/out_bording_screen';
-
-    Navigator.pushReplacementNamed(context, targetRoute);
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.home_work_rounded, size: 72, color: Color(0xFF2E7D32)),
-            SizedBox(height: 12),
-            Text(
-              'إسكان',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 20),
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-          ],
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Spacer(),
+              const Center(
+                child: AppLogo(
+                  fontSize: 40,
+                  iconSize: 44,
+                  showArabic: true,
+                ),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Text(
+                  'Version 1.0',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

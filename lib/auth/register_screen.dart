@@ -95,7 +95,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Register New Account!',
+                    'إنشاء حساب جديد',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -175,8 +175,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.isEmpty) {
                         return 'أدخل كلمة المرور';
                       }
-                      if (value.length < 6) {
-                        return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+                      if (value.length < 8) {
+                        return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+                      }
+                      if (value.length > 128) {
+                        return 'كلمة المرور يجب ألا تتجاوز 128 حرفاً';
                       }
                       return null;
                     },
@@ -231,7 +234,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       )
                           : const Text(
-                        'Sign Up',
+                        'إنشاء الحساب',
                         style: TextStyle(fontSize: 18),
                       ),
                     ),
@@ -246,7 +249,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       '/login_screen',
                     ),
                     child: const Text(
-                      'Already have an account? Sign In',
+                      'لديك حساب بالفعل؟ تسجيل الدخول',
                       style: TextStyle(color: _brandGreen),
                     ),
                   ),

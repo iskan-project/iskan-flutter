@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../core/network/api_error_mapper.dart';
+import '../core/network/app_navigator.dart';
+import '../core/network/dio_client.dart';
 import '../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 import 'auth_service.dart';
@@ -11,24 +14,43 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthService? authService,
     TokenStorage? tokenStorage,
-  })  : _authService = authService ?? AuthService(),
-        _tokenStorage = tokenStorage ?? TokenStorage();
+    DioClient? dioClient,
+  })  : _authService = authService ?? AuthService(dioClient: dioClient),
+        _tokenStorage = tokenStorage ?? (dioClient ?? DioClient()).tokenStorage {
+    (dioClient ?? DioClient()).onSessionExpired = handleSessionExpired;
+  }
 
   UserModel? _user;
   bool _isLoading = false;
   bool _isRestoring = false;
   String? _errorMessage;
+  String? _successMessage;
   Future<void>? _restoreFuture;
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading || _isRestoring;
   String? get errorMessage => _errorMessage;
+  String? get successMessage => _successMessage;
   bool get isAuthenticated => _user != null;
 
   void clearError() {
     if (_errorMessage != null) {
       _errorMessage = null;
       notifyListeners();
+    }
+  }
+
+  Future<void> handleSessionExpired() async {
+    final hadUser = _user != null;
+    _user = null;
+    _errorMessage = 'انتهت جلستك، يرجى تسجيل الدخول مرة أخرى.';
+    notifyListeners();
+
+    if (hadUser) {
+      appNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+        '/login_screen',
+        (route) => false,
+      );
     }
   }
 
@@ -97,6 +119,20 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  Future<bool> loginWithGoogle({
+    required String idToken,
+    String? role,
+  }) async {
+    return _runAuthAction(() async {
+      final result = await _authService.loginWithGoogle(
+        idToken: idToken,
+        role: role,
+      );
+      await _persistAuthResult(result);
+      _user = result.user ?? await _authService.getMe();
+    });
+  }
+
   Future<bool> register({
     required String fullName,
     required String email,
@@ -118,6 +154,7 @@ class AuthProvider extends ChangeNotifier {
       }
     });
   }
+
   Future<bool> verifyEmail({
     required String email,
     required String code,
@@ -130,20 +167,42 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
-
   Future<bool> resendVerification(String email) async {
     return _runAuthAction(() async {
-      await _authService.resendVerification(email);
+      _successMessage = await _authService.resendVerification(email);
+    });
+  }
+
+  Future<bool> forgotPassword(String email) async {
+    return _runAuthAction(() async {
+      _successMessage = await _authService.forgotPassword(email);
+    });
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    return _runAuthAction(() async {
+      await _authService.resetPassword(
+        email: email,
+        token: token,
+        newPassword: newPassword,
+      );
     });
   }
 
   Future<void> logout() async {
     _isLoading = true;
     _errorMessage = null;
+    _successMessage = null;
     notifyListeners();
 
     try {
       await _authService.logout();
+    } catch (_) {
+      // Clear local session even if server logout call fails.
     } finally {
       _user = null;
       _isLoading = false;
@@ -165,48 +224,21 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> _runAuthAction(Future<void> Function() action) async {
     _isLoading = true;
     _errorMessage = null;
+    _successMessage = null;
     notifyListeners();
 
     try {
       await action();
       return true;
     } on DioException catch (e) {
-      _errorMessage = _mapDioError(e);
+      _errorMessage = ApiErrorMapper.mapDioError(e);
       return false;
-    } catch (e) {
-      _errorMessage = 'حدث خطأ غير متوقع: $e';
+    } catch (_) {
+      _errorMessage = 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.';
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
-  }
-
-  String _mapDioError(DioException e) {
-    final status = e.response?.statusCode;
-    final data = e.response?.data;
-
-    if (data is Map<String, dynamic>) {
-      final msg = data['message'];
-      if (msg is List && msg.isNotEmpty) {
-        return msg.map((item) => item.toString()).join('\n');
-      }
-      if (msg is String && msg.trim().isNotEmpty) {
-        return msg;
-      }
-    }
-
-    if (status == 400) return 'بيانات غير صالحة أو حقول ناقصة.';
-    if (status == 401) return 'بيانات الدخول غير صحيحة أو انتهت الجلسة.';
-    if (status == 409) return 'هذا البريد الإلكتروني مسجل مسبقاً.';
-    if (status == 429) return 'محاولات كثيرة جداً، يرجى الانتظار قليلاً.';
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout) {
-      return 'انتهت مهلة الاتصال بالسيرفر، حاول مرة أخرى.';
-    }
-    if (e.type == DioExceptionType.connectionError) {
-      return 'تعذر الاتصال بالسيرفر، تحقق من الشبكة.';
-    }
-    return 'تعذر إتمام الطلب (رمز الحالة: ${status ?? 'غير معروف'}).';
   }
 }

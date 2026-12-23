@@ -1,141 +1,146 @@
 import 'package:flutter/material.dart';
+import 'package:iskan_project/core/constants/app_colors.dart';
+import 'package:iskan_project/widgets/out_boarding_contend.dart';
 
-import '../widgets/out_boarding_contend.dart';
-import '../widgets/page_view_indicator.dart';
-class OutBordingScreen extends StatefulWidget {
+class OutBoardingScreen extends StatefulWidget {
+  final VoidCallback? onFinish;
 
+  const OutBoardingScreen({
+    super.key,
+    this.onFinish,
+  });
 
   @override
-  State<OutBordingScreen> createState() => _OutBordingScreenState();
+  State<OutBoardingScreen> createState() => _OutBoardingScreenState();
 }
 
-class _OutBordingScreenState extends State<OutBordingScreen> {
-  @override
-  int _count=0;
-  late PageController _pageController;
+class _OutBoardingScreenState extends State<OutBoardingScreen> {
+  final PageController _pageController = PageController();
+  int _currentIndex = 0;
+
+  static const List<OnboardingSlideData> _slides = [
+    OnboardingSlideData(
+      title: 'ابحث عن سكنك المناسب بسهولة',
+      subtitle: 'تصفح الشقق والعقارات المتاحة بمواصفات واضحة وأسعار شفافة.',
+      imageAsset: null,
+    ),
+    OnboardingSlideData(
+      title: 'تواصل مباشر مع الملاك',
+      subtitle: 'أرسل استفساراتك واحفظ عقاراتك المفضلة للرجوع إليها في أي وقت.',
+      imageAsset: null,
+    ),
+    OnboardingSlideData(
+      title: 'إدارة ونشر أسرع وأوضح',
+      subtitle: 'أضف إعلانك وتابع حالته خطوة بخطوة حتى النشر والاعتماد.',
+      imageAsset: null,
+    ),
+  ];
+
+  bool get _isLastPage => _currentIndex == _slides.length - 1;
+
+  void _goNext() {
+    if (_isLastPage) {
+      if (widget.onFinish != null) {
+        widget.onFinish!();
+      } else {
+        Navigator.of(context).pushReplacementNamed('/login_screen');
+      }
+      return;
+    }
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _goBack() {
+    if (_currentIndex == 0) return;
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    _pageController =PageController(initialPage: 0);
-  }
-  @override
   void dispose() {
-    // ✅ تحرير PageController
     _pageController.dispose();
     super.dispose();
   }
 
-
-
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-            Visibility(
-              visible: _count!=2,
-              replacement: Container(
-                  margin: EdgeInsetsDirectional.only(top: 32,start: 300),
-                  child: TextButton.icon(onPressed: (){
-                    Navigator.pushReplacementNamed(context, '/login_scree');
-                  },label: Text("Start Now"),),
-              ),
-              //للحفاض على نفس مكان العنصر عند اخفائه لكي يبق تسيق كما هو
-              // maintainAnimation: true,//لعمل انميشن عند ضهور
-              // maintainSize: true,//ترك المساحة
-              // maintainState: true,
-              child: Container(
-                margin: EdgeInsetsDirectional.only(top: 32,start: 320),
-                child: TextButton.icon(onPressed: (){
-                  _pageController.animateToPage(2, duration: Duration(seconds: 1), curve: Curves.decelerate);
-                },label: Text("skaip"),),
-
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: _slides.length,
+                onPageChanged: (index) => setState(() => _currentIndex = index),
+                itemBuilder: (context, index) => OutBoardingContent(
+                  item: _slides[index],
+                  totalCount: _slides.length,
+                  currentIndex: _currentIndex,
+                ),
               ),
             ),
-          Expanded(
-            child: PageView(
-              controller: _pageController,
-              onPageChanged:(int value){
-                //onPageChanged تسخدام هد الدالة المعرف رقم الواجهة واذا كان حدت تغير
-              setState(() {
-                _count =value;
-              });
-
-              },
-              scrollDirection: Axis.horizontal, // يقوم بتحكم بي الفيو عرض تمرير الى اسفل متل تك توك او جانب
-              children: [
-                OutBoardingContent(
-                  titel: 'Page 1',
-                  body:
-                  'Lorem Ipsum is simply dummy text of  has been the industry\'s standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London,It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.',
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Row(
+                  children: [
+                    if (_currentIndex > 0) ...[
+                      SizedBox(
+                        height: 50,
+                        child: OutlinedButton(
+                          onPressed: _goBack,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                          ),
+                          child: const Text('رجوع'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: SizedBox(
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: _goNext,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.background,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            _isLastPage ? 'ابدأ الآن' : 'التالي',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                OutBoardingContent(
-                  titel: 'Page 2',
-                  body:
-                  'Lorem Ipsum is simply dummy text of  has been the industry\'s standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London,It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.',
-                ),
-                OutBoardingContent(
-                  titel: 'Page 3',
-                  body:
-                  'Lorem Ipsum is simply dummy text of  has been the industry\'s standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London,It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.',
-                ),
-              ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-
-              children: [
-                PageViewIndicator(margnEnd: 10,selected:_count==0,),
-                PageViewIndicator(margnEnd: 10,selected:_count==1),
-                PageViewIndicator(margnEnd: 10,selected:_count==2),
-              ],
-
-            ),
-          ),
-          Container(
-            margin: EdgeInsetsDirectional.only(bottom:30),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton.icon(onPressed: (){
-                  _pageController.previousPage(duration: Duration(milliseconds:500), curve: Curves.decelerate);
-
-                },label: Text(''), icon: Icon(Icons.arrow_back,color: _count==0?Colors.black26:Colors.blue,)),
-                TextButton.icon(onPressed: (){
-                  _pageController.nextPage(duration:Duration(milliseconds:500 ), curve: Curves.decelerate);
-                },label: Text(''), icon: Icon(Icons.arrow_forward,color: _count==2?Colors.black26:Colors.blueAccent,)),
-
-              ],
-            ),
-          ),
-
-          Visibility(
-            visible: _count==2,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: Container(
-             margin: EdgeInsets.symmetric(horizontal: 30,vertical: 30),
-              child: TextButton.icon(onPressed: (){
-                Navigator.pushReplacementNamed(context, '/login_screen');
-              },label: Text("Start Now"),style: ElevatedButton.styleFrom(
-                minimumSize: Size(double.infinity, 50),
-                  backgroundColor: Colors.blue,
-
-
-              ),),
-            ),
-          )
-        ],
+          ],
+        ),
       ),
     );
-
-
   }
 }
-
-
