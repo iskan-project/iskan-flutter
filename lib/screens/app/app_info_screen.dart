@@ -1,144 +1,156 @@
 import 'package:flutter/material.dart';
-class AppInfoScreen extends StatefulWidget {
+
+class AppInfoScreen extends StatelessWidget {
   const AppInfoScreen({super.key});
 
-  @override
-  State<AppInfoScreen> createState() => _AppInfoScreenState();
-}
+  static const Color _primaryGreen = Color(0xFF16A34A);
+  static const Color _darkInk = Color(0xFF111827);
+  static const Color _mutedText = Color(0xFF4B5563);
+  static const Color _surfaceBg = Color(0xFFF6F8F7);
+  static const Color _borderColor = Color(0xFFE5E7EB);
 
-class _AppInfoScreenState extends State<AppInfoScreen> with SingleTickerProviderStateMixin {
   @override
-  late TabController _tabController;
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    _tabController =TabController(length: 2, vsync: this);
-  }
-  void dispose (){
-    _tabController.dispose();
-    super.dispose();
-  }
-   int _tabIndix =0;
   Widget build(BuildContext context) {
-
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.symmetric(horizontal: 20),
-        children: [
-          SizedBox(
-            height: 70,
-            child: Row(
-              children: [
-                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadiusGeometry.circular(10),
-                        side: BorderSide(
-                          width: 1,
-                          color: Colors.black,
-                        )
-                    )
-                ),onPressed: (){}, child: Text('FACEBOOK',style: TextStyle(color: Colors.black),))),
-                SizedBox(width: 10,),
-                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadiusGeometry.circular(10),
-                        side: BorderSide(
-                          width: 1,
-                          color: Colors.black,
-                        )
-                    )
-                ),onPressed: (){}, child: Text('FACEBOOK',style: TextStyle(color: Colors.black),))),
-              ],
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: _surfaceBg,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          foregroundColor: _darkInk,
+          elevation: 0,
+          centerTitle: true,
+          title: const Text(
+            'عن التطبيق',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: _borderColor),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _borderColor),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: _primaryGreen.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.home_work_rounded,
+                      color: _primaryGreen,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'إسكان | ISKAN',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: _darkInk,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'عقارك أقرب إليك',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: _primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Divider(
-            height: 20,
-            color: Colors.black12,
-          ),
-          TabBar(
-              controller: _tabController,
-              onTap: (value) {
-               setState(() {
-                 _tabIndix = value;
-               });
-              },
-
-              tabs: [
-                Tab(text: 'SIGN IN',icon: Icon(Icons.install_desktop)),
-                Tab(text: 'SIGN UP',icon: Icon(Icons.ten_k_sharp)),
-
-              ]),
-          //تسخدم بدل tapBarVie
-          //ومن خوصهة تقلص وتمدد حسب حجم العناصر
-          IndexedStack(
-            index: _tabIndix,
-            children: [
-
-              Visibility(
-                visible:_tabIndix==0,
-                child: Container(
-                  child: Text('SIGN UP'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _borderColor),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'إسكان هو تطبيق عقاري يهدف إلى تسهيل البحث عن العقارات المعروضة للبيع والإيجار في قطاع غزة، من خلال جمع أصحاب العقارات والباحثين عنها في مكان واحد.',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.65,
+                      color: _darkInk,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'يتيح لك التطبيق تصفح العقارات، والاطلاع على الصور والتفاصيل والأسعار، وحفظ العقارات المفضلة، وإرسال الاستفسارات وطلب مواعيد المعاينة مباشرة من المالك.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.6,
+                      color: _mutedText,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'كما يتيح لأصحاب العقارات إضافة إعلاناتهم وإدارتها بسهولة، مع مراجعة الإعلانات قبل نشرها للمساعدة في تحسين جودة المحتوى.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.6,
+                      color: _mutedText,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'نسعى في إسكان إلى جعل تجربة البحث عن العقار أكثر سهولة ووضوحًا، مع الحفاظ على خصوصية المستخدمين.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.6,
+                      color: _mutedText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: _primaryGreen.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'إسكان، خطوتك الأولى نحو عقارك المناسب',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _primaryGreen,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
                 ),
               ),
-              //colom توضيح حل مشكلت طول المختلف العناصر
-              //بستخدام  Visibility
-              Visibility(
-                visible:_tabIndix==1,
-                child: Column(
-                  children: [
-                    Container(
-                      height: 100,
-                      color: Colors.pink,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.black,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.pink,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.black,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.pink,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.black,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.pink,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.black,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.pink,
-                    ),
-                    Container(
-                      height: 100,
-                      color: Colors.black,
-                    ),
-                  ],
-                ),
-              )
-            ],
-          )
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-

@@ -22,17 +22,17 @@ class _OutBoardingScreenState extends State<OutBoardingScreen> {
     OnboardingSlideData(
       title: 'ابحث عن سكنك المناسب بسهولة',
       subtitle: 'تصفح الشقق والعقارات المتاحة بمواصفات واضحة وأسعار شفافة.',
-      imageAsset: null,
+      imageAsset: 'lib/img/Image (1).png',
     ),
     OnboardingSlideData(
       title: 'تواصل مباشر مع الملاك',
       subtitle: 'أرسل استفساراتك واحفظ عقاراتك المفضلة للرجوع إليها في أي وقت.',
-      imageAsset: null,
+      imageAsset: 'lib/img/Image (2).png',
     ),
     OnboardingSlideData(
       title: 'إدارة ونشر أسرع وأوضح',
       subtitle: 'أضف إعلانك وتابع حالته خطوة بخطوة حتى النشر والاعتماد.',
-      imageAsset: null,
+      imageAsset: 'lib/img/Image (3).png',
     ),
   ];
 
