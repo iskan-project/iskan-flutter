@@ -34,8 +34,12 @@ Text(
 style: TextStyle(
 fontSize: fontSize,
 fontWeight: FontWeight.w800,
-color: textColor,
-letterSpacing: 0.5,
+color: textColor,git status
+  git add .
+  git commit -m "Backup before responsive web and fluid typography updates"
+  git push
+
+  letterSpacing: 0.5,
 ),
 ),
 ],
