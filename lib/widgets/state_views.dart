@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:iskan_project/core/constants/app_colors.dart';
 
 class AppBrand {
   AppBrand._();
-  static const Color green = Color(0xFF2E7D32);
+  static const Color green = AppColors.primary;
   static const Color greenLight = Color(0xFFE8F5E9);
 }
 
@@ -22,7 +23,7 @@ class AppLoadingView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               message!,
-              style: const TextStyle(color: Colors.black54),
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],
         ],
@@ -47,6 +48,7 @@ class AppEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -58,14 +60,14 @@ class AppEmptyView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              style: textTheme.titleMedium,
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 6),
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.black54),
+                style: textTheme.bodyMedium,
               ),
             ],
             if (action != null) ...[
@@ -102,7 +104,7 @@ class AppErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15),
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
             FilledButton.icon(

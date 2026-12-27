@@ -4,7 +4,9 @@ import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/owner_listings_provider.dart';
 import 'package:iskan_project/screens/app/listing_details_screen.dart';
 import 'package:iskan_project/screens/app/owner_listing_form_screen.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/widgets/listing_card.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
 
 class OwnerListingsScreen extends StatefulWidget {
@@ -137,7 +139,9 @@ class _OwnerListingsScreenState extends State<OwnerListingsScreen> {
           icon: const Icon(Icons.add),
           label: const Text('إضافة عقار'),
         ),
-        body: Column(
+        body: ResponsiveContainer(
+          maxWidth: AppBreakpoints.contentMaxWidth,
+          child: Column(
           children: [
             SizedBox(
               height: 52,
@@ -166,6 +170,7 @@ class _OwnerListingsScreenState extends State<OwnerListingsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

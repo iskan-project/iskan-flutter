@@ -7,6 +7,8 @@ import 'package:iskan_project/auth/register_screen.dart';
 import 'package:iskan_project/auth/reset_password_screen.dart';
 import 'package:iskan_project/auth/verify_email_screen.dart';
 import 'package:iskan_project/core/network/app_navigator.dart';
+import 'package:iskan_project/core/theme/app_theme.dart';
+import 'package:iskan_project/core/theme/app_typography.dart';
 import 'package:iskan_project/providers/admin_listings_provider.dart';
 import 'package:iskan_project/providers/favorites_provider.dart';
 import 'package:iskan_project/providers/inquiries_provider.dart';
@@ -20,7 +22,6 @@ import 'package:iskan_project/screens/app/home_screen.dart';
 import 'package:iskan_project/screens/app/main_screen.dart';
 import 'package:iskan_project/screens/launch_screen.dart';
 import 'package:iskan_project/screens/out_bording_screen.dart';
-import 'package:iskan_project/widgets/state_views.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,19 +48,28 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
     return MaterialApp(
       navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'إسكان',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: AppBrand.green),
-        scaffoldBackgroundColor: Colors.grey.shade50,
-      ),
+      theme: AppTheme.build(width),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: AppTypography.safeTextScaler(context),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       initialRoute: '/launch_screen',
       routes: {
         '/launch_screen': (context) => const LaunchScreen(),
-        '/out_bording_screen': (context) => OutBoardingScreen(),
+        '/out_bording_screen': (context) => const OutBoardingScreen(),
         '/login_screen': (context) => const LoginScreen(),
         '/register_screen': (context) => const RegisterScreen(),
         '/verify_email_screen': (context) => const VerifyEmailScreen(),
@@ -68,8 +78,8 @@ class MyApp extends StatelessWidget {
         '/categories_screen': (context) => const CategoriesScreen(),
         '/home_screen': (context) => const HomeScreen(),
         '/main_screen': (context) => const MainScreen(),
-        '/faqs_screen': (context) => FaqsScreen(),
-        '/app_info_screen': (context) => AppInfoScreen(),
+        '/faqs_screen': (context) => const FaqsScreen(),
+        '/app_info_screen': (context) => const AppInfoScreen(),
       },
     );
   }

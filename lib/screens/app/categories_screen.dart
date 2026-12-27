@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/store_app_bar.dart';
-
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
 

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/dio_client.dart';
@@ -73,9 +74,14 @@ class OwnerListingsService {
     return ListingModel.fromJson(_asMap(res.data));
   }
 
-  Future<ListingImageModel> uploadImage(String listingId, String filePath) async {
+  /// Upload a listing image using bytes so it works identically on Web & Mobile.
+  Future<ListingImageModel> uploadImage({
+    required String listingId,
+    required Uint8List bytes,
+    required String filename,
+  }) async {
     final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath),
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
     });
     final res = await _dio.post(
       ApiConstants.ownerListingImages(listingId),

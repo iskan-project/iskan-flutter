@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
+import 'package:iskan_project/core/constants/app_colors.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/favorites_provider.dart';
 import 'package:iskan_project/providers/listings_provider.dart';
 import 'package:iskan_project/providers/locations_provider.dart';
 import 'package:iskan_project/screens/app/listing_details_screen.dart';
 import 'package:iskan_project/widgets/listing_card.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -60,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
+      constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -98,124 +102,128 @@ class _HomeScreenState extends State<HomeScreen> {
     final listings = context.watch<ListingsProvider>();
     final favorites = context.watch<FavoritesProvider>();
     final filters = listings.filters;
+    final hPad = context.horizontalPadding;
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (value) => listings.updateSearch(value),
-                    decoration: InputDecoration(
-                      hintText: 'ابحث عن عقار...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {});
-                                listings.updateSearch('');
-                              },
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Badge(
-                  isLabelVisible: filters.activeFilterCount > 0,
-                  label: Text('${filters.activeFilterCount}'),
-                  backgroundColor: AppBrand.green,
-                  child: IconButton.filledTonal(
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppBrand.greenLight,
-                      foregroundColor: AppBrand.green,
-                      padding: const EdgeInsets.all(12),
-                    ),
-                    onPressed: _openFilterSheet,
-                    icon: const Icon(Icons.tune),
-                    tooltip: 'تصفية وترتيب',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (filters.hasActiveFilters)
+      child: ResponsiveContainer(
+        maxWidth: AppBreakpoints.wideContentMaxWidth,
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 8),
               child: Row(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          if (filters.listingType != null)
-                            _ActiveChip(
-                              label: ListingModel.listingTypeLabel(
-                                filters.listingType!,
-                              ),
-                            ),
-                          if (filters.propertyType != null)
-                            _ActiveChip(
-                              label: ListingModel.propertyTypeLabel(
-                                filters.propertyType!,
-                              ),
-                            ),
-                          if (filters.currency != null)
-                            _ActiveChip(
-                              label: ListingModel.currencyLabel(
-                                filters.currency!,
-                              ),
-                            ),
-                          if (filters.sort != 'NEWEST')
-                            _ActiveChip(
-                              label: ListingModel.sortLabel(filters.sort),
-                            ),
-                        ],
+                    child: TextField(
+                      controller: _searchController,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) => listings.updateSearch(value),
+                      decoration: InputDecoration(
+                        hintText: 'ابحث عن عقار...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {});
+                                  listings.updateSearch('');
+                                },
+                              )
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.background,
                       ),
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      listings.clearFilters();
-                    },
-                    child: const Text(
-                      'مسح الكل',
-                      style: TextStyle(color: Colors.red),
+                  const SizedBox(width: 8),
+                  Badge(
+                    isLabelVisible: filters.activeFilterCount > 0,
+                    label: Text('${filters.activeFilterCount}'),
+                    backgroundColor: AppBrand.green,
+                    child: IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppBrand.greenLight,
+                        foregroundColor: AppBrand.green,
+                        padding: const EdgeInsets.all(12),
+                      ),
+                      onPressed: _openFilterSheet,
+                      icon: const Icon(Icons.tune),
+                      tooltip: 'تصفية وترتيب',
                     ),
                   ),
                 ],
               ),
             ),
-          Expanded(
-            child: _buildBody(listings, favorites),
-          ),
-        ],
+            if (filters.hasActiveFilters)
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            if (filters.listingType != null)
+                              _ActiveChip(
+                                label: ListingModel.listingTypeLabel(
+                                  filters.listingType!,
+                                ),
+                              ),
+                            if (filters.propertyType != null)
+                              _ActiveChip(
+                                label: ListingModel.propertyTypeLabel(
+                                  filters.propertyType!,
+                                ),
+                              ),
+                            if (filters.currency != null)
+                              _ActiveChip(
+                                label: ListingModel.currencyLabel(
+                                  filters.currency!,
+                                ),
+                              ),
+                            if (filters.sort != 'NEWEST')
+                              _ActiveChip(
+                                label: ListingModel.sortLabel(filters.sort),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        listings.clearFilters();
+                      },
+                      child: const Text(
+                        'مسح الكل',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _buildBody(listings, favorites, hPad),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildBody(ListingsProvider listings, FavoritesProvider favorites) {
+  Widget _buildBody(
+    ListingsProvider listings,
+    FavoritesProvider favorites,
+    double hPad,
+  ) {
     if (listings.isLoading) {
       return const AppLoadingView(message: 'جاري تحميل العقارات...');
     }
@@ -256,61 +264,96 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    return RefreshIndicator(
-      color: AppBrand.green,
-      onRefresh: () => listings.loadInitial(),
-      child: ListView.builder(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: listings.items.length + (listings.hasMore ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index >= listings.items.length) {
-            if (listings.loadMoreError != null) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(
-                  children: [
-                    Text(
-                      listings.loadMoreError!,
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                    TextButton(
-                      onPressed: () => listings.loadMore(),
-                      child: const Text('إعادة المحاولة'),
-                    ),
-                  ],
-                ),
-              );
-            }
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: CircularProgressIndicator(color: AppBrand.green),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = AppBreakpoints.listingColumnsForWidth(constraints.maxWidth);
+        return RefreshIndicator(
+          color: AppBrand.green,
+          onRefresh: () => listings.loadInitial(),
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 24),
+                sliver: cols == 1
+                    ? SliverList.builder(
+                        itemCount: listings.items.length,
+                        itemBuilder: (context, index) => _buildCard(
+                          listings.items[index],
+                          favorites,
+                        ),
+                      )
+                    : SliverGrid(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          mainAxisExtent: 348,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) => _buildCard(
+                            listings.items[index],
+                            favorites,
+                            bottomMargin: 0,
+                          ),
+                          childCount: listings.items.length,
+                        ),
+                      ),
               ),
-            );
-          }
-
-          final item = listings.items[index];
-          return ListingCard(
-            listing: item,
-            isFavorite: favorites.isFavorite(item.id),
-            isFavoriteBusy: favorites.isToggling(item.id),
-            onFavoriteTap: () => _toggleFavorite(item),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ListingDetailsScreen(
-                    listingId: item.id,
-                    initialListing: item,
+              if (listings.hasMore)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: listings.loadMoreError != null
+                        ? Column(
+                            children: [
+                              Text(
+                                listings.loadMoreError!,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                              TextButton(
+                                onPressed: () => listings.loadMore(),
+                                child: const Text('إعادة المحاولة'),
+                              ),
+                            ],
+                          )
+                        : const Center(
+                            child: CircularProgressIndicator(
+                              color: AppBrand.green,
+                            ),
+                          ),
                   ),
                 ),
-              );
-            },
-          );
-        },
-      ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCard(
+    ListingModel item,
+    FavoritesProvider favorites, {
+    double bottomMargin = 14,
+  }) {
+    return ListingCard(
+      listing: item,
+      bottomMargin: bottomMargin,
+      isFavorite: favorites.isFavorite(item.id),
+      isFavoriteBusy: favorites.isToggling(item.id),
+      onFavoriteTap: () => _toggleFavorite(item),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ListingDetailsScreen(
+              listingId: item.id,
+              initialListing: item,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -331,7 +374,10 @@ class _ActiveChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 12, color: AppBrand.green),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppBrand.green,
+              fontWeight: FontWeight.w600,
+            ),
       ),
     );
   }
@@ -425,9 +471,9 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'تصفية وترتيب العقارات',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                   TextButton(
                     onPressed: () {
@@ -451,10 +497,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
                 initialValue: _governorateId,
-                decoration: const InputDecoration(
-                  labelText: 'المحافظة',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'المحافظة'),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
@@ -485,7 +528,6 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                   labelText: loc.isLoadingAreas(_governorateId)
                       ? 'جاري تحميل المناطق...'
                       : 'المنطقة',
-                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   const DropdownMenuItem<String?>(
@@ -509,10 +551,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String?>(
                       initialValue: _listingType,
-                      decoration: const InputDecoration(
-                        labelText: 'نوع العرض',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'نوع العرض'),
                       items: const [
                         DropdownMenuItem(value: null, child: Text('الكل')),
                         DropdownMenuItem(value: 'SALE', child: Text('للبيع')),
@@ -525,10 +564,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String?>(
                       initialValue: _propertyType,
-                      decoration: const InputDecoration(
-                        labelText: 'نوع العقار',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'نوع العقار'),
                       items: const [
                         DropdownMenuItem(value: null, child: Text('الكل')),
                         DropdownMenuItem(
@@ -547,10 +583,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String?>(
                       initialValue: _currency,
-                      decoration: const InputDecoration(
-                        labelText: 'العملة',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'العملة'),
                       items: const [
                         DropdownMenuItem(value: null, child: Text('الكل')),
                         DropdownMenuItem(value: 'ILS', child: Text('شيكل')),
@@ -563,10 +596,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: _sort,
-                      decoration: const InputDecoration(
-                        labelText: 'الترتيب',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'الترتيب'),
                       items: const [
                         DropdownMenuItem(
                             value: 'NEWEST', child: Text('الأحدث')),
@@ -592,10 +622,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                       controller: _minPriceController,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'أقل سعر',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'أقل سعر'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -604,10 +631,7 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                       controller: _maxPriceController,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'أعلى سعر',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration: const InputDecoration(labelText: 'أعلى سعر'),
                     ),
                   ),
                 ],
@@ -620,10 +644,8 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                       controller: _minAreaController,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'أقل مساحة (م²)',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration:
+                          const InputDecoration(labelText: 'أقل مساحة (م²)'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -632,10 +654,8 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
                       controller: _maxAreaController,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'أعلى مساحة (م²)',
-                        border: OutlineInputBorder(),
-                      ),
+                      decoration:
+                          const InputDecoration(labelText: 'أعلى مساحة (م²)'),
                     ),
                   ),
                 ],
@@ -644,9 +664,6 @@ class _ListingsFilterSheetState extends State<_ListingsFilterSheet> {
               SizedBox(
                 height: 48,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppBrand.green,
-                  ),
                   onPressed: () {
                     final filters = ListingFilters(
                       q: widget.initial.q,

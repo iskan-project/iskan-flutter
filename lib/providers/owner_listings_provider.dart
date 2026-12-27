@@ -149,13 +149,21 @@ class OwnerListingsProvider extends ChangeNotifier {
   Future<ListingModel?> markRented(String id) =>
       _runStatusAction(() => _service.markRented(id));
 
-  Future<ListingImageModel?> uploadImage(String listingId, String filePath) async {
+  Future<ListingImageModel?> uploadImage({
+    required String listingId,
+    required Uint8List bytes,
+    required String filename,
+  }) async {
     _isSubmitting = true;
     _actionError = null;
     notifyListeners();
 
     try {
-      final img = await _service.uploadImage(listingId, filePath);
+      final img = await _service.uploadImage(
+        listingId: listingId,
+        bytes: bytes,
+        filename: filename,
+      );
       final refreshed = await _service.getListing(listingId);
       _replaceItem(refreshed);
       return img;

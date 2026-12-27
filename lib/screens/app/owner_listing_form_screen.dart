@@ -160,8 +160,16 @@ class _OwnerListingFormScreenState extends State<OwnerListingFormScreen> {
     );
     if (file == null || !mounted) return;
 
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final filename = file.name.isNotEmpty ? file.name : 'listing_image.jpg';
+
     final provider = context.read<OwnerListingsProvider>();
-    final img = await provider.uploadImage(listing.id, file.path);
+    final img = await provider.uploadImage(
+      listingId: listing.id,
+      bytes: bytes,
+      filename: filename,
+    );
     if (!mounted) return;
 
     if (img != null) {
@@ -258,8 +266,13 @@ class _OwnerListingFormScreenState extends State<OwnerListingFormScreen> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Form(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -695,6 +708,9 @@ class _OwnerListingFormScreenState extends State<OwnerListingFormScreen> {
           ),
         ),
       ),
-    );
+    ),
+  ),
+  ),
+);
   }
 }

@@ -11,6 +11,7 @@ class ListingCard extends StatelessWidget {
   final VoidCallback? onFavoriteTap;
   final Widget? footer;
   final bool showStatusBadge;
+  final double bottomMargin;
 
   const ListingCard({
     super.key,
@@ -21,6 +22,7 @@ class ListingCard extends StatelessWidget {
     this.onFavoriteTap,
     this.footer,
     this.showStatusBadge = false,
+    this.bottomMargin = 14,
   });
 
   Color _statusColor(String status) {
@@ -47,10 +49,13 @@ class ListingCard extends StatelessWidget {
     final imageUrl = listing.mainImageUrl;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      elevation: 1.5,
+      margin: EdgeInsets.only(bottom: bottomMargin),
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Column(

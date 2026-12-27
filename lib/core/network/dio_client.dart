@@ -3,8 +3,25 @@ import 'package:flutter/foundation.dart';
 import '../constants/api_constants.dart';
 import '../storage/token_storage.dart';
 
+/// Callback triggered when a 401 token refresh attempt fails permanently.
 typedef SessionExpiredCallback = Future<void> Function();
 
+/// Shared HTTP client for ISKAN (Web + Android/iOS).
+///
+/// NestJS Backend (`main.ts`) CORS requirements for Flutter Web:
+/// ```ts
+/// app.enableCors({
+///   origin: [
+///     'http://localhost:3000',
+///     'http://localhost:8080',
+///     /\.onrender\.com$/,
+///     // Add your production Flutter Web domain here
+///   ],
+///   methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+///   allowedHeaders: ['Content-Type', 'Authorization'],
+///   credentials: true,
+/// });
+/// ```
 class DioClient {
   static DioClient? _instance;
 
@@ -36,8 +53,10 @@ class DioClient {
       baseUrl: ApiConstants.baseUrl,
       connectTimeout: const Duration(seconds: 60),
       receiveTimeout: const Duration(seconds: 60),
-      sendTimeout: const Duration(seconds: 60),
-      headers: {'Content-Type': 'application/json'},
+      // Avoid setting sendTimeout on Web to prevent Dio browser warnings
+      // and unnecessary handling on body-less GET/OPTIONS requests.
+      sendTimeout: kIsWeb ? null : const Duration(seconds: 60),
+      headers: const {'Accept': 'application/json'},
     );
   }
 
@@ -64,9 +83,26 @@ class DioClient {
               options.headers['Authorization'] = 'Bearer $token';
             }
           }
+          // Only attach Content-Type when there is a non-FormData request body
+          // to reduce unnecessary CORS preflight checks on simple GET requests.
+          if (options.data != null &&
+              options.data is! FormData &&
+              !options.headers.containsKey('Content-Type')) {
+            options.headers['Content-Type'] = 'application/json';
+          }
           handler.next(options);
         },
         onError: (err, handler) async {
+          if (kDebugMode &&
+              kIsWeb &&
+              err.type == DioExceptionType.connectionError) {
+            debugPrint(
+              '[ISKAN Web Network] Connection error for ${err.requestOptions.uri}. '
+              'Check internet connectivity and NestJS CORS headers '
+              '(OPTIONS, Authorization, Content-Type).',
+            );
+          }
+
           final status = err.response?.statusCode;
           final requestOptions = err.requestOptions;
           final isRetry = requestOptions.extra['isRetry'] == true;
@@ -126,6 +162,7 @@ class DioClient {
       final res = await _refreshDio.post(
         ApiConstants.refresh,
         data: {'refreshToken': refreshToken},
+        options: Options(headers: const {'Content-Type': 'application/json'}),
       );
 
       final raw = res.data;
@@ -147,7 +184,9 @@ class DioClient {
       );
       return true;
     } catch (e) {
-      debugPrint('Token refresh failed: $e');
+      if (kDebugMode) {
+        debugPrint('Token refresh failed: $e');
+      }
       return false;
     } finally {
       _refreshFuture = null;

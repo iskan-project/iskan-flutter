@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/admin_listings_provider.dart';
 import 'package:iskan_project/screens/app/listing_details_screen.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/widgets/listing_card.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
+import 'package:iskan_project/widgets/text_input_dialog.dart';
 
 class AdminReviewScreen extends StatefulWidget {
   const AdminReviewScreen({super.key});
@@ -40,57 +43,32 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
   }
 
   Future<void> _rejectDialog(ListingModel listing) async {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('رفض الإعلان'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              maxLines: 3,
-              maxLength: 1000,
-              decoration: const InputDecoration(
-                labelText: 'سبب الرفض',
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  (v?.trim() ?? '').isEmpty ? 'أدخل سبب الرفض' : null,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(ctx, controller.text.trim());
-                }
-              },
-              child: const Text('تأكيد الرفض'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    controller.dispose();
-    if (reason == null || !mounted) return;
-
     final provider = context.read<AdminListingsProvider>();
+    if (provider.isSubmitting) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    final reason = await showTextInputDialog(
+      context: context,
+      title: 'رفض الإعلان',
+      labelText: 'سبب الرفض',
+      confirmLabel: 'تأكيد الرفض',
+      confirmColor: Colors.red,
+      maxLines: 3,
+      maxLength: 1000,
+      emptyErrorText: 'أدخل سبب الرفض',
+    );
+    if (reason == null || reason.isEmpty || !mounted) return;
+
     final ok = await provider.reject(listing.id, reason);
     if (!mounted) return;
-    _showSnack(
-      ok ? 'تم رفض الإعلان.' : (provider.actionError ?? 'تعذر رفض الإعلان.'),
-      ok ? AppBrand.green : Colors.red,
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'تم رفض الإعلان.' : (provider.actionError ?? 'تعذر رفض الإعلان.'),
+        ),
+        backgroundColor: ok ? AppBrand.green : Colors.red,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -157,7 +135,9 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Column(
+      child: ResponsiveContainer(
+        maxWidth: AppBreakpoints.contentMaxWidth,
+        child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
@@ -272,6 +252,7 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -6,30 +6,39 @@ import '../core/network/dio_client.dart';
 import '../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 import 'auth_service.dart';
+import 'google_auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
   final TokenStorage _tokenStorage;
+  final GoogleAuthService _googleAuthService;
 
   AuthProvider({
     AuthService? authService,
     TokenStorage? tokenStorage,
     DioClient? dioClient,
+    GoogleAuthService? googleAuthService,
   })  : _authService = authService ?? AuthService(dioClient: dioClient),
-        _tokenStorage = tokenStorage ?? (dioClient ?? DioClient()).tokenStorage {
+        _tokenStorage = tokenStorage ?? (dioClient ?? DioClient()).tokenStorage,
+        _googleAuthService = googleAuthService ?? GoogleAuthService() {
     (dioClient ?? DioClient()).onSessionExpired = handleSessionExpired;
   }
 
   UserModel? _user;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _isRestoring = false;
   String? _errorMessage;
+  int? _lastErrorStatusCode;
   String? _successMessage;
   Future<void>? _restoreFuture;
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading || _isRestoring;
+  bool get isGoogleLoading => _isGoogleLoading;
+  bool get isAnyLoading => isLoading || _isGoogleLoading;
   String? get errorMessage => _errorMessage;
+  int? get lastErrorStatusCode => _lastErrorStatusCode;
   String? get successMessage => _successMessage;
   bool get isAuthenticated => _user != null;
 
@@ -123,14 +132,86 @@ class AuthProvider extends ChangeNotifier {
     required String idToken,
     String? role,
   }) async {
-    return _runAuthAction(() async {
+    _isGoogleLoading = true;
+    _errorMessage = null;
+    _lastErrorStatusCode = null;
+    _successMessage = null;
+    notifyListeners();
+
+    try {
       final result = await _authService.loginWithGoogle(
         idToken: idToken,
         role: role,
       );
       await _persistAuthResult(result);
       _user = result.user ?? await _authService.getMe();
-    });
+      return true;
+    } on DioException catch (e) {
+      _lastErrorStatusCode = e.response?.statusCode;
+      _errorMessage = ApiErrorMapper.mapDioError(e);
+      return false;
+    } catch (_) {
+      _errorMessage = 'حدث خطأ غير متوقع أثناء تسجيل الدخول عبر Google.';
+      return false;
+    } finally {
+      _isGoogleLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Launches the Google account picker, gets `idToken`, and calls
+  /// `POST /api/auth/google`. Returns `null` when the user cancels quietly,
+  /// `true` on success, and `false` on error (check [errorMessage]).
+  Future<bool?> signInWithGoogle({
+    String? role,
+    String? existingIdToken,
+  }) async {
+    if (_isGoogleLoading || _isLoading) return null;
+
+    _isGoogleLoading = true;
+    _errorMessage = null;
+    _lastErrorStatusCode = null;
+    _successMessage = null;
+    notifyListeners();
+
+    try {
+      String? idToken = existingIdToken;
+      if (idToken == null || idToken.isEmpty) {
+        final tokenResult = await _googleAuthService.signInAndGetIdToken();
+        if (tokenResult.cancelled) {
+          return null;
+        }
+        if (!tokenResult.isSuccess) {
+          _errorMessage = tokenResult.errorMessage ??
+              'تعذر تسجيل الدخول باستخدام Google.';
+          return false;
+        }
+        idToken = tokenResult.idToken!;
+      }
+
+      final result = await _authService.loginWithGoogle(
+        idToken: idToken,
+        role: role,
+      );
+      await _persistAuthResult(result);
+      _user = result.user ?? await _authService.getMe();
+      return true;
+    } on DioException catch (e) {
+      _lastErrorStatusCode = e.response?.statusCode;
+      _errorMessage = ApiErrorMapper.mapDioError(e);
+      return false;
+    } catch (_) {
+      _errorMessage = 'حدث خطأ غير متوقع أثناء تسجيل الدخول عبر Google.';
+      return false;
+    } finally {
+      _isGoogleLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Obtain a Google ID token directly (useful if prompting for role on first sign-up).
+  Future<GoogleSignInTokenResult> pickGoogleIdToken() {
+    return _googleAuthService.signInAndGetIdToken();
   }
 
   Future<bool> register({
@@ -201,6 +282,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await _authService.logout();
+      await _googleAuthService.signOut();
     } catch (_) {
       // Clear local session even if server logout call fails.
     } finally {

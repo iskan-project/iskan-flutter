@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/favorites_provider.dart';
 import 'package:iskan_project/screens/app/listing_details_screen.dart';
 import 'package:iskan_project/widgets/listing_card.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -84,46 +86,88 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       );
     }
 
+    final hPad = context.horizontalPadding;
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: RefreshIndicator(
-        color: AppBrand.green,
-        onRefresh: () => favorites.loadFavorites(),
-        child: ListView.builder(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          itemCount: favorites.items.length + (favorites.hasMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index >= favorites.items.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppBrand.green),
-                ),
-              );
-            }
-            final item = favorites.items[index];
-            return ListingCard(
-              listing: item,
-              isFavorite: true,
-              isFavoriteBusy: favorites.isToggling(item.id),
-              onFavoriteTap: () => _toggle(item),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ListingDetailsScreen(
-                      listingId: item.id,
-                      initialListing: item,
-                    ),
+      child: ResponsiveContainer(
+        maxWidth: AppBreakpoints.wideContentMaxWidth,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final cols =
+                AppBreakpoints.listingColumnsForWidth(constraints.maxWidth);
+            return RefreshIndicator(
+              color: AppBrand.green,
+              onRefresh: () => favorites.loadFavorites(),
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.all(hPad),
+                    sliver: cols == 1
+                        ? SliverList.builder(
+                            itemCount: favorites.items.length,
+                            itemBuilder: (context, index) =>
+                                _buildCard(favorites.items[index], favorites),
+                          )
+                        : SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: cols,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                              mainAxisExtent: 348,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => _buildCard(
+                                favorites.items[index],
+                                favorites,
+                                bottomMargin: 0,
+                              ),
+                              childCount: favorites.items.length,
+                            ),
+                          ),
                   ),
-                );
-              },
+                  if (favorites.hasMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 24),
+                        child: Center(
+                          child: CircularProgressIndicator(color: AppBrand.green),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             );
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildCard(
+    ListingModel item,
+    FavoritesProvider favorites, {
+    double bottomMargin = 14,
+  }) {
+    return ListingCard(
+      listing: item,
+      bottomMargin: bottomMargin,
+      isFavorite: true,
+      isFavoriteBusy: favorites.isToggling(item.id),
+      onFavoriteTap: () => _toggle(item),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ListingDetailsScreen(
+              listingId: item.id,
+              initialListing: item,
+            ),
+          ),
+        );
+      },
     );
   }
 }

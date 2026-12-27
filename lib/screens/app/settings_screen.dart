@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
 import 'package:iskan_project/widgets/logout_dialog.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -20,7 +21,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: ListView(
+      child: ResponsiveContainer.reading(
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           if (user != null) ...[
@@ -79,6 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => showLogoutConfirmDialog(context),
           ),
         ],
+      ),
       ),
     );
   }

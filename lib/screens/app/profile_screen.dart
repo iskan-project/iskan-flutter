@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
 import 'package:iskan_project/widgets/logout_dialog.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -24,7 +25,8 @@ class ProfileScreen extends StatelessWidget {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: ListView(
+      child: ResponsiveContainer.reading(
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Card(
@@ -137,6 +139,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

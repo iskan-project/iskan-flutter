@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 class ApiErrorMapper {
   ApiErrorMapper._();
@@ -42,6 +43,14 @@ class ApiErrorMapper {
       return 'انتهت مهلة الاتصال بالسيرفر، حاول مرة أخرى.';
     }
     if (e.type == DioExceptionType.connectionError) {
+      if (kIsWeb) {
+        if (kDebugMode) {
+          debugPrint(
+            '[CORS / Network] Request blocked or unreachable: ${e.requestOptions.uri}',
+          );
+        }
+        return 'تعذر الاتصال بالسيرفر من المتصفح. تحقق من الإنترنت أو إعدادات CORS في الخادم.';
+      }
       return 'تعذر الاتصال بالسيرفر، تحقق من اتصال الإنترنت.';
     }
     if (e.type == DioExceptionType.cancel) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:iskan_project/core/constants/app_colors.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/widgets/out_boarding_contend.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 
 class OutBoardingScreen extends StatefulWidget {
   final VoidCallback? onFinish;
@@ -22,29 +24,33 @@ class _OutBoardingScreenState extends State<OutBoardingScreen> {
     OnboardingSlideData(
       title: 'ابحث عن سكنك المناسب بسهولة',
       subtitle: 'تصفح الشقق والعقارات المتاحة بمواصفات واضحة وأسعار شفافة.',
-      imageAsset: 'lib/img/Image (1).png',
+      imageAsset: 'lib/img/pexels-kirti-phadke-316475723-17948130.jpg',
     ),
     OnboardingSlideData(
       title: 'تواصل مباشر مع الملاك',
       subtitle: 'أرسل استفساراتك واحفظ عقاراتك المفضلة للرجوع إليها في أي وقت.',
-      imageAsset: 'lib/img/Image (2).png',
+      imageAsset: 'lib/img/pexels-pixabay-276746.jpg',
     ),
     OnboardingSlideData(
       title: 'إدارة ونشر أسرع وأوضح',
       subtitle: 'أضف إعلانك وتابع حالته خطوة بخطوة حتى النشر والاعتماد.',
-      imageAsset: 'lib/img/Image (3).png',
+      imageAsset: 'lib/img/pexels-artbovich-7546648.jpg',
     ),
   ];
 
   bool get _isLastPage => _currentIndex == _slides.length - 1;
 
+  void _finish() {
+    if (widget.onFinish != null) {
+      widget.onFinish!();
+    } else {
+      Navigator.of(context).pushReplacementNamed('/login_screen');
+    }
+  }
+
   void _goNext() {
     if (_isLastPage) {
-      if (widget.onFinish != null) {
-        widget.onFinish!();
-      } else {
-        Navigator.of(context).pushReplacementNamed('/login_screen');
-      }
+      _finish();
       return;
     }
     _pageController.nextPage(
@@ -69,12 +75,28 @@ class _OutBoardingScreenState extends State<OutBoardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = context.screenWidth >= 860;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: Column(
           children: [
+            if (isWide)
+              SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    child: TextButton(
+                      onPressed: _finish,
+                      child: const Text('تخطي'),
+                    ),
+                  ),
+                ),
+              ),
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -89,7 +111,8 @@ class _OutBoardingScreenState extends State<OutBoardingScreen> {
             ),
             SafeArea(
               top: false,
-              child: Padding(
+              child: ResponsiveContainer(
+                maxWidth: isWide ? AppBreakpoints.formMaxWidth : AppBreakpoints.contentMaxWidth,
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Row(
                   children: [
@@ -126,10 +149,9 @@ class _OutBoardingScreenState extends State<OutBoardingScreen> {
                           ),
                           child: Text(
                             _isLastPage ? 'ابدأ الآن' : 'التالي',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: AppColors.background,
+                                ),
                           ),
                         ),
                       ),

@@ -2,12 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
+import 'package:iskan_project/core/constants/app_colors.dart';
 import 'package:iskan_project/core/network/api_error_mapper.dart';
+import 'package:iskan_project/core/theme/app_breakpoints.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/favorites_provider.dart';
 import 'package:iskan_project/providers/inquiries_provider.dart';
 import 'package:iskan_project/providers/listings_provider.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
+import 'package:iskan_project/widgets/text_input_dialog.dart';
 
 class ListingDetailsScreen extends StatefulWidget {
   final String listingId;
@@ -26,6 +30,7 @@ class ListingDetailsScreen extends StatefulWidget {
 class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
   ListingModel? _listing;
   bool _isLoading = true;
+  bool _isInquiryDialogOpen = false;
   String? _errorMessage;
   int _imageIndex = 0;
 
@@ -79,76 +84,75 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
   }
 
   Future<void> _openInquiryDialog() async {
+    if (_isInquiryDialogOpen) return;
+
     final auth = context.read<AuthProvider>();
     if (!auth.isAuthenticated) {
       _showSnack('يرجى تسجيل الدخول لإرسال استفسار.', Colors.orange);
       return;
     }
 
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
+    final inquiriesProvider = context.read<InquiriesProvider>();
+    if (inquiriesProvider.isSubmitting) return;
 
-    final submitted = await showDialog<String>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('إرسال استفسار للمالك'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              maxLines: 4,
-              maxLength: 1000,
-              decoration: const InputDecoration(
-                hintText: 'اكتب سؤالك حول هذا العقار...',
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) {
-                if ((v?.trim() ?? '').isEmpty) {
-                  return 'يرجى كتابة نص الاستفسار';
-                }
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppBrand.green),
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(ctx, controller.text.trim());
-                }
-              },
-              child: const Text('إرسال'),
-            ),
-          ],
-        ),
-      ),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isInquiryDialogOpen = true);
 
-    controller.dispose();
-    if (submitted == null || !mounted) return;
+    String? submitted;
+    try {
+      submitted = await showTextInputDialog(
+        context: context,
+        title: 'إرسال استفسار للمالك',
+        hintText: 'اكتب سؤالك حول هذا العقار...',
+        confirmLabel: 'إرسال',
+        confirmColor: AppBrand.green,
+        maxLines: 4,
+        maxLength: 1000,
+        emptyErrorText: 'يرجى كتابة نص الاستفسار',
+      );
+    } finally {
+      if (mounted) setState(() => _isInquiryDialogOpen = false);
+    }
 
-    final err = await context.read<InquiriesProvider>().askQuestion(
-          listingId: widget.listingId,
-          question: submitted,
+    if (submitted == null || submitted.isEmpty || !mounted) return;
+
+    try {
+      final err = await inquiriesProvider.askQuestion(
+        listingId: widget.listingId,
+        question: submitted,
+      );
+      if (!mounted) return;
+
+      if (err == null) {
+        _showSnackWithMessenger(
+          messenger,
+          'تم إرسال استفسارك بنجاح.',
+          AppBrand.green,
         );
-    if (!mounted) return;
-
-    if (err == null) {
-      _showSnack('تم إرسال استفسارك بنجاح.', AppBrand.green);
-    } else {
-      _showSnack(err, Colors.red);
+      } else {
+        _showSnackWithMessenger(messenger, err, Colors.red);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackWithMessenger(
+        messenger,
+        'تعذر إرسال الاستفسار حالياً، يرجى المحاولة مرة أخرى.',
+        Colors.red,
+      );
     }
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    if (!mounted) return;
+    _showSnackWithMessenger(ScaffoldMessenger.of(context), message, color);
+  }
+
+  void _showSnackWithMessenger(
+    ScaffoldMessengerState messenger,
+    String message,
+    Color color,
+  ) {
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: color,
@@ -170,19 +174,15 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
     final listing = _listing;
     final isFav = listing != null && favorites.isFavorite(listing.id);
     final isFavBusy = listing != null && favorites.isToggling(listing.id);
+    final isDesktop = context.isDesktop;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            isDesktop ? const Color(0xFFF6F8F7) : AppColors.background,
         appBar: AppBar(
-          title: const Text(
-            'تفاصيل العقار',
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.white,
-          elevation: 0,
-          iconTheme: const IconThemeData(color: Colors.black),
+          title: const Text('تفاصيل العقار'),
           actions: [
             if (listing != null)
               IconButton(
@@ -217,184 +217,18 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                         onRefresh: _loadDetails,
                         child: SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildGallery(listing),
-                              Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        _Tag(
-                                          text: ListingModel.listingTypeLabel(
-                                            listing.listingType,
-                                          ),
-                                          bg: AppBrand.green,
-                                          fg: Colors.white,
-                                        ),
-                                        _Tag(
-                                          text: ListingModel.propertyTypeLabel(
-                                            listing.propertyType,
-                                          ),
-                                          bg: AppBrand.greenLight,
-                                          fg: AppBrand.green,
-                                        ),
-                                        _Tag(
-                                          text: ListingModel.statusLabel(
-                                            listing.status,
-                                          ),
-                                          bg: Colors.grey.shade200,
-                                          fg: Colors.black87,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      listing.title,
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      listing.formattedPrice,
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppBrand.green,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.location_on_outlined,
-                                          color: AppBrand.green,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            listing.locationText,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const Divider(height: 28),
-                                    const Text(
-                                      'المواصفات',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Wrap(
-                                      spacing: 10,
-                                      runSpacing: 10,
-                                      children: [
-                                        _SpecTile(
-                                          icon: Icons.square_foot,
-                                          label: 'المساحة',
-                                          value: listing.formattedArea,
-                                        ),
-                                        _SpecTile(
-                                          icon: Icons.monetization_on_outlined,
-                                          label: 'العملة',
-                                          value: ListingModel.currencyLabel(
-                                            listing.currency,
-                                          ),
-                                        ),
-                                        if (listing.rooms != null)
-                                          _SpecTile(
-                                            icon: Icons.bed_outlined,
-                                            label: 'الغرف',
-                                            value: '${listing.rooms}',
-                                          ),
-                                        if (listing.bathrooms != null)
-                                          _SpecTile(
-                                            icon: Icons.bathtub_outlined,
-                                            label: 'الحمامات',
-                                            value: '${listing.bathrooms}',
-                                          ),
-                                        if (listing.floor != null)
-                                          _SpecTile(
-                                            icon: Icons.layers_outlined,
-                                            label: 'الطابق',
-                                            value: '${listing.floor}',
-                                          ),
-                                        if (listing.condition != null)
-                                          _SpecTile(
-                                            icon: Icons.fact_check_outlined,
-                                            label: 'الحالة',
-                                            value: ListingModel.conditionLabel(
-                                              listing.condition,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const Divider(height: 28),
-                                    const Text(
-                                      'الوصف',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      listing.description,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 1.6,
-                                        color: Colors.black87,
-                                      ),
-                                    ),
-                                    if (listing.detailedAddress != null &&
-                                        listing.detailedAddress!.isNotEmpty) ...[
-                                      const Divider(height: 28),
-                                      const Text(
-                                        'العنوان التفصيلي',
-                                        style: TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        listing.detailedAddress!,
-                                        style: const TextStyle(fontSize: 15),
-                                      ),
-                                    ],
-                                    const Divider(height: 28),
-                                    _DateRow(
-                                      label: 'تاريخ الإضافة',
-                                      value: _formatDate(listing.createdAt),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    _DateRow(
-                                      label: 'آخر تحديث',
-                                      value: _formatDate(listing.updatedAt),
-                                    ),
-                                    const SizedBox(height: 80),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          child: ResponsiveContainer(
+                            maxWidth: AppBreakpoints.contentMaxWidth,
+                            padding: isDesktop
+                                ? const EdgeInsets.all(24)
+                                : EdgeInsets.zero,
+                            child: isDesktop
+                                ? _buildDesktopBody(listing, inquiries)
+                                : _buildMobileBody(listing),
                           ),
                         ),
                       ),
-        bottomNavigationBar: listing == null
+        bottomNavigationBar: (listing == null || isDesktop)
             ? null
             : SafeArea(
                 child: Padding(
@@ -402,20 +236,15 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                   child: SizedBox(
                     height: 50,
                     child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppBrand.green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
                       onPressed:
-                          inquiries.isSubmitting ? null : _openInquiryDialog,
+                          (inquiries.isSubmitting || _isInquiryDialogOpen)
+                              ? null
+                              : _openInquiryDialog,
                       icon: const Icon(Icons.question_answer_outlined),
                       label: Text(
                         inquiries.isSubmitting
                             ? 'جاري الإرسال...'
                             : 'إرسال استفسار',
-                        style: const TextStyle(fontSize: 16),
                       ),
                     ),
                   ),
@@ -425,10 +254,186 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
     );
   }
 
-  Widget _buildGallery(ListingModel listing) {
+  Widget _buildDesktopBody(ListingModel listing, InquiriesProvider inquiries) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 6,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: _buildGallery(listing, height: 420),
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          flex: 5,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildInfoContent(listing),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: (inquiries.isSubmitting || _isInquiryDialogOpen)
+                        ? null
+                        : _openInquiryDialog,
+                    icon: const Icon(Icons.question_answer_outlined),
+                    label: Text(
+                      inquiries.isSubmitting
+                          ? 'جاري الإرسال...'
+                          : 'إرسال استفسار للمالك',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileBody(ListingModel listing) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildGallery(listing, height: 250),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildInfoContent(listing),
+              const SizedBox(height: 80),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInfoContent(ListingModel listing) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            _Tag(
+              text: ListingModel.listingTypeLabel(listing.listingType),
+              bg: AppBrand.green,
+              fg: Colors.white,
+            ),
+            _Tag(
+              text: ListingModel.propertyTypeLabel(listing.propertyType),
+              bg: AppBrand.greenLight,
+              fg: AppBrand.green,
+            ),
+            _Tag(
+              text: ListingModel.statusLabel(listing.status),
+              bg: Colors.grey.shade200,
+              fg: Colors.black87,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(listing.title, style: textTheme.headlineSmall),
+        const SizedBox(height: 6),
+        Text(
+          listing.formattedPrice,
+          style: textTheme.headlineSmall?.copyWith(color: AppBrand.green),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: AppBrand.green,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(listing.locationText, style: textTheme.bodyLarge),
+            ),
+          ],
+        ),
+        const Divider(height: 28),
+        Text('المواصفات', style: textTheme.titleMedium),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            _SpecTile(
+              icon: Icons.square_foot,
+              label: 'المساحة',
+              value: listing.formattedArea,
+            ),
+            _SpecTile(
+              icon: Icons.monetization_on_outlined,
+              label: 'العملة',
+              value: ListingModel.currencyLabel(listing.currency),
+            ),
+            if (listing.rooms != null)
+              _SpecTile(
+                icon: Icons.bed_outlined,
+                label: 'الغرف',
+                value: '${listing.rooms}',
+              ),
+            if (listing.bathrooms != null)
+              _SpecTile(
+                icon: Icons.bathtub_outlined,
+                label: 'الحمامات',
+                value: '${listing.bathrooms}',
+              ),
+            if (listing.floor != null)
+              _SpecTile(
+                icon: Icons.layers_outlined,
+                label: 'الطابق',
+                value: '${listing.floor}',
+              ),
+            if (listing.condition != null)
+              _SpecTile(
+                icon: Icons.fact_check_outlined,
+                label: 'الحالة',
+                value: ListingModel.conditionLabel(listing.condition),
+              ),
+          ],
+        ),
+        const Divider(height: 28),
+        Text('الوصف', style: textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text(listing.description, style: textTheme.bodyLarge),
+        if (listing.detailedAddress != null &&
+            listing.detailedAddress!.isNotEmpty) ...[
+          const Divider(height: 28),
+          Text('العنوان التفصيلي', style: textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(listing.detailedAddress!, style: textTheme.bodyLarge),
+        ],
+        const Divider(height: 28),
+        _DateRow(label: 'تاريخ الإضافة', value: _formatDate(listing.createdAt)),
+        const SizedBox(height: 4),
+        _DateRow(label: 'آخر تحديث', value: _formatDate(listing.updatedAt)),
+      ],
+    );
+  }
+
+  Widget _buildGallery(ListingModel listing, {required double height}) {
     if (listing.images.isEmpty) {
       return Container(
-        height: 220,
+        height: height,
         color: AppBrand.greenLight,
         child: const Center(
           child: Icon(
@@ -441,7 +446,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
     }
 
     return SizedBox(
-      height: 250,
+      height: height,
       child: Stack(
         children: [
           PageView.builder(
@@ -540,7 +545,7 @@ class _SpecTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 110,
+      width: 112,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
@@ -551,15 +556,12 @@ class _SpecTile extends StatelessWidget {
         children: [
           Icon(icon, color: AppBrand.green, size: 22),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
-          ),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 2),
           Text(
             value,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ],
       ),
@@ -577,14 +579,8 @@ class _DateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          '$label: ',
-          style: const TextStyle(color: Colors.black54, fontSize: 13),
-        ),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        ),
+        Text('$label: ', style: Theme.of(context).textTheme.bodySmall),
+        Text(value, style: Theme.of(context).textTheme.titleSmall),
       ],
     );
   }

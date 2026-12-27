@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
 import 'package:iskan_project/models/inquiry_model.dart';
 import 'package:iskan_project/providers/inquiries_provider.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
 import 'package:iskan_project/widgets/state_views.dart';
+import 'package:iskan_project/widgets/text_input_dialog.dart';
 
 class InquiriesScreen extends StatefulWidget {
   const InquiriesScreen({super.key});
@@ -39,69 +41,30 @@ class _InquiriesScreenState extends State<InquiriesScreen> {
   }
 
   Future<void> _answerDialog(InquiryModel inquiry) async {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
+    final inquiriesProvider = context.read<InquiriesProvider>();
+    if (inquiriesProvider.isSubmitting) return;
+    final messenger = ScaffoldMessenger.of(context);
 
-    final answer = await showDialog<String>(
+    final answer = await showTextInputDialog(
       context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('الرد على الاستفسار'),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  inquiry.question,
-                  style: const TextStyle(color: Colors.black54, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: controller,
-                  maxLines: 3,
-                  maxLength: 1000,
-                  decoration: const InputDecoration(
-                    labelText: 'اكتب الإجابة',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (v) =>
-                      (v?.trim() ?? '').isEmpty ? 'أدخل الإجابة' : null,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppBrand.green),
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(ctx, controller.text.trim());
-                }
-              },
-              child: const Text('إرسال الرد'),
-            ),
-          ],
-        ),
-      ),
+      title: 'الرد على الاستفسار',
+      subtitle: inquiry.question,
+      labelText: 'اكتب الإجابة',
+      confirmLabel: 'إرسال الرد',
+      confirmColor: AppBrand.green,
+      maxLines: 3,
+      maxLength: 1000,
+      emptyErrorText: 'أدخل الإجابة',
     );
+    if (answer == null || answer.isEmpty || !mounted) return;
 
-    controller.dispose();
-    if (answer == null || !mounted) return;
-
-    final err = await context.read<InquiriesProvider>().answerInquiry(
-          inquiryId: inquiry.id,
-          answer: answer,
-        );
+    final err = await inquiriesProvider.answerInquiry(
+      inquiryId: inquiry.id,
+      answer: answer,
+    );
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text(err ?? 'تم إرسال الرد بنجاح.'),
         backgroundColor: err == null ? AppBrand.green : Colors.red,
@@ -154,7 +117,8 @@ class _InquiriesScreenState extends State<InquiriesScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: RefreshIndicator(
+      child: ResponsiveContainer.reading(
+        child: RefreshIndicator(
         color: AppBrand.green,
         onRefresh: () => inquiries.loadInitial(),
         child: ListView.builder(
@@ -270,6 +234,7 @@ class _InquiriesScreenState extends State<InquiriesScreen> {
             );
           },
         ),
+      ),
       ),
     );
   }
