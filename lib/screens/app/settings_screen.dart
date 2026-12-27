@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:iskan_project/models/address.dart';
+import 'package:provider/provider.dart';
+import 'package:iskan_project/auth/auth_provider.dart';
+import 'package:iskan_project/widgets/logout_dialog.dart';
+import 'package:iskan_project/widgets/responsive_layout.dart';
+import 'package:iskan_project/widgets/state_views.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -8,200 +12,77 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-bool _notificationsStatus = false;
-String _selectGender = 'F';
-
 class _SettingsScreenState extends State<SettingsScreen> {
-  List<Address> _address = <Address>[
-    Address(name: 'Gaza', status: false),
-    Address(name: 'Rafah', status: false),
-    Address(name: 'Nosyrat', status: false),
-  ];
+  bool _notificationsStatus = true;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-      children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _notificationsStatus,
-          onChanged: (bool value) {
-            setState(() {
-              _notificationsStatus = value;
-            });
-          },
-          title: Text('Notifications'),
-          subtitle: Text('Receive Notifications'),
-        ),
-        SizedBox(height: 10),
-        Text(
-          "Gender",
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 26),
-        ),
-        RadioListTile<String>(
-          value: 'F',
-          title: Text('Female'),
-          groupValue: _selectGender,
+    final user = context.watch<AuthProvider>().user;
 
-          onChanged: (String? value) {
-            if (value != null)
-              setState(() {
-                _selectGender = value;
-              });
-          },
-        ),
-
-        RadioListTile<String>(
-          value: 'M',
-          title: Text('Mael'),
-          groupValue: _selectGender,
-          onChanged: (String? value) {
-            if (value != null)
-              setState(() {
-                _selectGender = value;
-              });
-          },
-        ),
-        SizedBox(height: 10),
-        Text(
-          "Gender",
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 26),
-        ),
-        ListView.builder(
-          shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          itemCount: _address.length,
-          itemBuilder: (context, index) {
-            return CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(_address[index].name),
-              value: _address[index].status,
-              onChanged: (bool? value) {
-                if (bool != null) {
-                  setState(() {
-                    _address[index].status = value!;
-                  });
-                }
-              },
-            );
-          },
-        ),
-        Wrap(
-          runSpacing: 8,
-          spacing: 10,
-          children: [
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ResponsiveContainer.reading(
+        child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (user != null) ...[
+            Card(
+              elevation: 0.5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppBrand.greenLight,
+                  child: Icon(Icons.person_outline, color: AppBrand.green),
+                ),
+                title: Text(
+                  user.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(user.email),
               ),
             ),
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
-              ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
-              ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
-              ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
-              ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            Chip(
-              elevation: 3,                    // ظل خفيف
-              avatar: Icon(                    // أيقونة على اليسار
-                Icons.colorize,
-                color: Colors.blue,
-                size: 20,
-              ),
-              backgroundColor: Colors.white,   // خلفية بيضاء
-              label: Text('Red'),              // النص الرئيسي
-              deleteIcon: Icon(Icons.close, size: 20),  // أيقونة الحذف (X)
-              deleteIconColor: Colors.red,     // لون أيقونة الحذف
-              onDeleted: () {},                // عند الضغط على X
-              deleteButtonTooltipMessage: 'Delete Color',  // تلميح
-              side: BorderSide(width: 0.5, color: Colors.blue),  // حدود
-              shape: RoundedRectangleBorder(   // شكل الحواف
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
-        ),
-      ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: AppBrand.green,
+            value: _notificationsStatus,
+            onChanged: (bool value) {
+              setState(() => _notificationsStatus = value);
+            },
+            title: const Text('الإشعارات'),
+            subtitle: const Text('تفعيل إشعارات التطبيق'),
+          ),
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.help_outline, color: AppBrand.green),
+            title: const Text('الأسئلة الشائعة'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.pushNamed(context, '/faqs_screen'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.info_outline, color: AppBrand.green),
+            title: const Text('حول تطبيق إسكان'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.pushNamed(context, '/app_info_screen'),
+          ),
+          const Divider(height: 32),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text(
+              'تسجيل الخروج',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            ),
+            onTap: () => showLogoutConfirmDialog(context),
+          ),
+        ],
+      ),
+      ),
     );
   }
 }

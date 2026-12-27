@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
-
 class Address {
-  String name ;
-  bool status ;
+  String name;
+  bool status;
 
   Address({
     required this.name,
-    required this.status
+    required this.status,
   });
 }
