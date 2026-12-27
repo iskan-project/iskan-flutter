@@ -1,0 +1,56 @@
+name: Flutter Web
+on:
+  push:
+    branches: [main, ci/flutter-web]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build web --release
+      - run: test -s build/web/index.html && test -s build/web/main.dart.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iskan-web
+          path: build/web/
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: iskan-web
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g vercel@latest
+      - name: Deploy to Vercel
+        working-directory: site
+        env:
+          VERCEL_ORG_ID: team_6wGYxPAuZ3iR2XQT7n4DDLlY
+          VERCEL_PROJECT_ID: prj_m5xLTQ02s35wpFs5y5HL90s2L0fX
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "Missing VERCEL_TOKEN"; exit 1; }
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
