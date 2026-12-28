@@ -1,0 +1,79 @@
+name: Deploy Flutter Web to Vercel
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iskan-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Select develop in the Run workflow menu for manual production releases.
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+          pub-cache: true
+          pub-cache-key: iskan-pub-${{ runner.os }}-3.47.9-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build Flutter Web
+        run: flutter build web --release --no-pub
+
+      - name: Prepare Vercel Build Output
+        shell: bash
+        run: |
+          test -s build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          if ! grep -Fq 'https://iskan-backend.onrender.com' build/web/main.dart.js; then
+            echo '::error::The release does not contain the current ISKAN backend URL.'
+            exit 1
+          fi
+          output="$RUNNER_TEMP/iskan-web/.vercel/output"
+          mkdir -p "$output/static"
+          cp -a build/web/. "$output/static/"
+          cp .github/vercel-output.json "$output/config.json"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
+      - name: Deploy prebuilt files to iskan-web
+        working-directory: ${{ runner.temp }}/iskan-web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        shell: bash
+        run: |
+          : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}"
+          : "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}"
+          : "${VERCEL_PROJECT_ID:?Missing VERCEL_PROJECT_ID}"
+          # Fail closed if the secrets point to a different project or team.
+          curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            'https://api.vercel.com/v9/projects/iskan-web?slug=daway1' |
+            jq -e '.id == env.VERCEL_PROJECT_ID and .accountId == env.VERCEL_ORG_ID' >/dev/null
+          vercel deploy --prebuilt --prod --non-interactive
