@@ -209,6 +209,9 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Stream<GoogleSignInTokenResult> get webGoogleTokens =>
+      _googleAuthService.webTokens;
+
   /// Obtain a Google ID token directly (useful if prompting for role on first sign-up).
   Future<GoogleSignInTokenResult> pickGoogleIdToken() {
     return _googleAuthService.signInAndGetIdToken();
