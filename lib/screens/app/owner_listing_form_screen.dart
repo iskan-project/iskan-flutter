@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:iskan_project/core/utils/image_urls.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/locations_provider.dart';
 import 'package:iskan_project/providers/owner_listings_provider.dart';
@@ -626,6 +628,26 @@ class _OwnerListingFormScreenState extends State<OwnerListingFormScreen> {
                             final idx = e.key;
                             final img = e.value;
                             final isMain = idx == 0;
+                            final thumbUrl = iskanImageUrl(
+                              img.url,
+                              width: 300,
+                            );
+                            final placeholder = Container(
+                              width: 112,
+                              height: 84,
+                              color: Colors.grey.shade200,
+                            );
+                            final errorFallback = Container(
+                              width: 112,
+                              height: 84,
+                              color: Colors.grey.shade200,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                size: 24,
+                                color: Colors.grey,
+                              ),
+                            );
                             return SizedBox(
                               width: 112,
                               child: Column(
@@ -634,12 +656,49 @@ class _OwnerListingFormScreenState extends State<OwnerListingFormScreen> {
                                     children: [
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: CachedNetworkImage(
-                                          imageUrl: img.url,
-                                          width: 112,
-                                          height: 84,
-                                          fit: BoxFit.cover,
-                                        ),
+                                        child: kIsWeb
+                                            ? Image.network(
+                                                thumbUrl,
+                                                key: ValueKey(thumbUrl),
+                                                width: 112,
+                                                height: 84,
+                                                fit: BoxFit.cover,
+                                                gaplessPlayback: true,
+                                                loadingBuilder: (
+                                                  context,
+                                                  child,
+                                                  progress,
+                                                ) {
+                                                  if (progress == null) {
+                                                    return child;
+                                                  }
+                                                  return placeholder;
+                                                },
+                                                errorBuilder: (
+                                                  context,
+                                                  error,
+                                                  stackTrace,
+                                                ) =>
+                                                    errorFallback,
+                                              )
+                                            : CachedNetworkImage(
+                                                key: ValueKey(thumbUrl),
+                                                imageUrl: thumbUrl,
+                                                memCacheWidth: 300,
+                                                fadeInDuration: const Duration(
+                                                  milliseconds: 150,
+                                                ),
+                                                fadeOutDuration: const Duration(
+                                                  milliseconds: 100,
+                                                ),
+                                                width: 112,
+                                                height: 84,
+                                                fit: BoxFit.cover,
+                                                placeholder: (_, _) =>
+                                                    placeholder,
+                                                errorWidget: (_, _, _) =>
+                                                    errorFallback,
+                                              ),
                                       ),
                                       if (isMain)
                                         PositionedDirectional(

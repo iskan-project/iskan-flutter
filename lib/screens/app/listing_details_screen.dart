@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
 import 'package:iskan_project/core/constants/app_colors.dart';
 import 'package:iskan_project/core/network/api_error_mapper.dart';
 import 'package:iskan_project/core/theme/app_breakpoints.dart';
+import 'package:iskan_project/core/utils/image_urls.dart';
 import 'package:iskan_project/models/listing_models.dart';
 import 'package:iskan_project/providers/favorites_provider.dart';
 import 'package:iskan_project/providers/inquiries_provider.dart';
@@ -453,24 +455,51 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
             itemCount: listing.images.length,
             onPageChanged: (i) => setState(() => _imageIndex = i),
             itemBuilder: (_, index) {
+              final resolvedUrl = iskanImageUrl(
+                listing.images[index].url,
+                width: 1200,
+              );
+              final placeholder = Container(
+                color: Colors.grey.shade200,
+                child: const Center(
+                  child: CircularProgressIndicator(color: AppBrand.green),
+                ),
+              );
+              final errorFallback = Container(
+                color: Colors.grey.shade200,
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.broken_image_outlined,
+                  size: 48,
+                  color: Colors.grey,
+                ),
+              );
+
+              if (kIsWeb) {
+                return Image.network(
+                  resolvedUrl,
+                  key: ValueKey(resolvedUrl),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  gaplessPlayback: true,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return placeholder;
+                  },
+                  errorBuilder: (context, error, stackTrace) => errorFallback,
+                );
+              }
+
               return CachedNetworkImage(
-                imageUrl: listing.images[index].url,
+                key: ValueKey(resolvedUrl),
+                imageUrl: resolvedUrl,
+                memCacheWidth: 1200,
+                fadeInDuration: const Duration(milliseconds: 150),
+                fadeOutDuration: const Duration(milliseconds: 100),
                 fit: BoxFit.cover,
                 width: double.infinity,
-                placeholder: (_, _) => Container(
-                  color: Colors.grey.shade200,
-                  child: const Center(
-                    child: CircularProgressIndicator(color: AppBrand.green),
-                  ),
-                ),
-                errorWidget: (_, _, _) => Container(
-                  color: Colors.grey.shade200,
-                  child: const Icon(
-                    Icons.broken_image_outlined,
-                    size: 48,
-                    color: Colors.grey,
-                  ),
-                ),
+                placeholder: (_, _) => placeholder,
+                errorWidget: (_, _, _) => errorFallback,
               );
             },
           ),
