@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:iskan_project/auth/auth_provider.dart';
 import 'package:iskan_project/auth/google_auth_service.dart';
 import 'package:iskan_project/core/constants/app_colors.dart';
 import 'package:iskan_project/core/theme/app_breakpoints.dart';
-import 'package:iskan_project/widgets/google_sign_in_button.dart';
+import 'package:iskan_project/widgets/google_sign_in_button.dart'
+    if (dart.library.js_interop) 'package:iskan_project/widgets/google_sign_in_button_web.dart';
 import 'package:iskan_project/widgets/logo_widget.dart';
 import 'package:iskan_project/widgets/responsive_layout.dart';
 
@@ -22,14 +25,29 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isPickingGoogle = false;
 
+  late final StreamSubscription<GoogleSignInTokenResult> _googleSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _googleSubscription = context.read<AuthProvider>().webGoogleTokens.listen(
+      (result) => _submitGoogle(result),
+      onError: (Object _) => _submitGoogle(const GoogleSignInTokenResult(
+        errorMessage: 'تعذر تسجيل الدخول باستخدام Google. حاول مرة أخرى.',
+      )),
+    );
+  }
+
   @override
   void dispose() {
+    _googleSubscription.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    if (_isPickingGoogle || context.read<AuthProvider>().isAnyLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     final auth = context.read<AuthProvider>();
@@ -55,19 +73,25 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _submitGoogle() async {
+  Future<void> _submitGoogle([GoogleSignInTokenResult? webResult]) async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final auth = context.read<AuthProvider>();
     if (_isPickingGoogle || auth.isAnyLoading) return;
 
     setState(() => _isPickingGoogle = true);
-    GoogleSignInTokenResult tokenResult;
     try {
-      tokenResult = await auth.pickGoogleIdToken();
+      final tokenResult = webResult ?? await auth.pickGoogleIdToken();
+      if (!mounted) return;
+      await _completeGoogleLogin(auth, tokenResult);
     } finally {
       if (mounted) setState(() => _isPickingGoogle = false);
     }
-    if (!mounted) return;
+  }
 
+  Future<void> _completeGoogleLogin(
+    AuthProvider auth,
+    GoogleSignInTokenResult tokenResult,
+  ) async {
     // Quietly abort if the user closed the Google account picker.
     if (tokenResult.cancelled) return;
 

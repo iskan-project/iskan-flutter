@@ -3,7 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 /// Result of attempting to retrieve a Google ID token from the platform SDK.
 class GoogleSignInTokenResult {
-  /// Verified Google ID token (null when user cancelled or configuration failed).
+  /// Google ID token for server-side verification (null when user cancelled or configuration failed).
   final String? idToken;
 
   /// True when the user dismissed or cancelled the Google sign-in prompt.
@@ -21,17 +21,9 @@ class GoogleSignInTokenResult {
   bool get isSuccess => idToken != null && idToken!.isNotEmpty;
 }
 
-/// Cross-platform Google Sign-In helper for Flutter Web (Chrome) & Mobile.
-///
-/// Configuration required before testing against the live backend:
-/// 1. Replace `YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com` in
-///    `web/index.html` (or pass `--dart-define=GOOGLE_WEB_CLIENT_ID=...`).
-/// 2. On Android, add your app SHA-1 / SHA-256 fingerprint in Google Cloud
-///    Console / Firebase and configure the SAME Web Client ID as
-///    `serverClientId` so Google issues an `idToken` matching ISKAN Backend.
+/// Web reads google-signin-client_id from index.html by default.
+/// Mobile keeps its existing serverClientId configuration.
 class GoogleAuthService {
-  /// Configure via `--dart-define=GOOGLE_WEB_CLIENT_ID=...` or replace the
-  /// placeholder string below with your Google Cloud OAuth 2.0 Web Client ID.
   static const String webClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
     defaultValue: '',
@@ -62,39 +54,38 @@ class GoogleAuthService {
     return _client!;
   }
 
-  /// Launches the Google account picker and returns a Google `idToken`.
-  /// Returns `cancelled: true` if the user closes the popup/dialog.
-  Future<GoogleSignInTokenResult> signInAndGetIdToken() async {
-    try {
-      final googleSignIn = _getClient();
-      final googleUser = await googleSignIn.signIn();
+  // Creating the web client starts GIS before renderButton is built.
+  Stream<GoogleSignInTokenResult> get webTokens {
+    if (!kIsWeb) return const Stream.empty();
+    return _getClient().onCurrentUserChanged
+        .where((account) => account != null)
+        .asyncMap((account) => _readToken(account!));
+  }
 
-      if (googleUser == null) {
+  Future<GoogleSignInTokenResult> _readToken(GoogleSignInAccount account) async {
+    final idToken = (await account.authentication).idToken?.trim();
+    if (idToken == null || idToken.isEmpty) {
+      return const GoogleSignInTokenResult(
+        errorMessage: 'تعذر الحصول على رمز التحقق من Google. حاول مجدداً.',
+      );
+    }
+    return GoogleSignInTokenResult(idToken: idToken);
+  }
+
+  /// Only native clients use the interactive account picker.
+  Future<GoogleSignInTokenResult> signInAndGetIdToken() async {
+    if (kIsWeb) {
+      return const GoogleSignInTokenResult(
+        errorMessage: 'استخدم زر Google لتسجيل الدخول.',
+      );
+    }
+    try {
+      final account = await _getClient().signIn();
+      if (account == null) {
         return const GoogleSignInTokenResult(cancelled: true);
       }
-
-      final googleAuth = await googleUser.authentication;
-      final idToken = googleAuth.idToken?.trim();
-
-      if (idToken == null || idToken.isEmpty) {
-        if (kDebugMode) {
-          debugPrint(
-            '[GoogleAuthService] Missing idToken. '
-            'On Web, verify WEB_CLIENT_ID in web/index.html and GIS config. '
-            'On Android, verify serverClientId and SHA-1 fingerprint.',
-          );
-        }
-        return const GoogleSignInTokenResult(
-          errorMessage:
-              'تعذر الحصول على رمز التحقق من Google. تأكد من إعداد Google Client ID ثم حاول مجدداً.',
-        );
-      }
-
-      return GoogleSignInTokenResult(idToken: idToken);
+      return await _readToken(account);
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[GoogleAuthService] signIn error: $e');
-      }
       final msg = e.toString().toLowerCase();
       if (msg.contains('cancel') || msg.contains('popup_closed')) {
         return const GoogleSignInTokenResult(cancelled: true);

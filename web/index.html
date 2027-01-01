@@ -17,6 +17,11 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <style>
+    /* Flutter positions embedded views from the left even in an RTL document. */
+    flutter-view:has([id^="sign_in_button_"]) { direction: ltr; }
+    [id^="sign_in_button_"] { direction: rtl; }
+  </style>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="إسكان - منصة العقارات في قطاع غزة">
 
@@ -29,8 +34,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <!-- Google Sign-In Web Client ID (uncomment and paste your real Client ID) -->
-  <!-- <meta name="google-signin-client_id" content="YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com"> -->
+  <meta name="google-signin-client_id" content="165194941251-bnotfr4ul5sfklmnqm0j87dgbq7h9mh5.apps.googleusercontent.com">
 
   <title>إسكان | ISKAN</title>
   <link rel="manifest" href="manifest.json">
